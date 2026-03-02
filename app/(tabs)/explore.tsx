@@ -79,18 +79,19 @@ export default function ExploreScreen() {
   const { isEventSaved, toggleSaveEvent } = useSaved();
   const { filterByLocation } = useLocationFilter();
 
+  const memoizedEvents = useMemo(() => filterByLocation(sampleEvents) as SampleEvent[], [filterByLocation]);
+
   const categoryCounts = useMemo(() => {
-    const all = filterByLocation(sampleEvents) as SampleEvent[];
     const counts: Record<string, number> = {};
     for (const cat of exploreCategories) {
-      if (cat.label === 'All') counts[cat.label] = all.length;
-      else if (cat.label === 'Free') counts[cat.label] = all.filter(e => e.price === 0).length;
-      else if (cat.label === 'Council') counts[cat.label] = all.filter(e => e.isCouncil).length;
-      else if (cat.label === 'Events') counts[cat.label] = all.length;
-      else counts[cat.label] = all.filter(e => e.category === cat.label).length;
+      if (cat.label === 'All') counts[cat.label] = memoizedEvents.length;
+      else if (cat.label === 'Free') counts[cat.label] = memoizedEvents.filter(e => e.price === 0).length;
+      else if (cat.label === 'Council') counts[cat.label] = memoizedEvents.filter(e => e.isCouncil).length;
+      else if (cat.label === 'Events') counts[cat.label] = memoizedEvents.length;
+      else counts[cat.label] = memoizedEvents.filter(e => e.category === cat.label).length;
     }
     return counts;
-  }, [filterByLocation]);
+  }, [memoizedEvents]);
 
   const filterItems = useMemo(
     () =>
@@ -107,7 +108,7 @@ export default function ExploreScreen() {
   );
 
   const filteredEvents = useMemo(() => {
-    let events = filterByLocation(sampleEvents) as SampleEvent[];
+    let events = memoizedEvents;
 
     if (selectedCategory !== 'All') {
       if (selectedCategory === 'Free') {

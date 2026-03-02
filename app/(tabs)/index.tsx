@@ -167,9 +167,15 @@ export default function HomeScreen() {
     return user.displayName.split(' ')[0];
   }, [users]);
 
+  const memoizedEvents = useMemo(() => filterByLocation(sampleEvents), [filterByLocation]);
+  const memoizedMovies = useMemo(() => filterByLocation(sampleMovies), [filterByLocation]);
+  const memoizedRestaurants = useMemo(() => filterByLocation(sampleRestaurants), [filterByLocation]);
+  const memoizedActivities = useMemo(() => filterByLocation(sampleActivities), [filterByLocation]);
+  const memoizedShopping = useMemo(() => filterByLocation(sampleShopping), [filterByLocation]);
+
   const featuredEvents = useMemo(
-    () => filterByLocation(sampleEvents).filter(e => e.isFeatured),
-    [filterByLocation],
+    () => memoizedEvents.filter(e => e.isFeatured),
+    [memoizedEvents],
   );
 
   const thisWeekEvents = useMemo(() => {
@@ -180,20 +186,20 @@ export default function HomeScreen() {
     const nowStr = getLocalYYYYMMDD(now);
     const weekLaterStr = getLocalYYYYMMDD(weekLater);
 
-    return filterByLocation(sampleEvents).filter(e => {
+    return memoizedEvents.filter(e => {
       if (!e.date) return false;
       return e.date >= nowStr && e.date <= weekLaterStr;
     });
-  }, [filterByLocation]);
+  }, [memoizedEvents]);
 
   const trendingMovies = useMemo(
-    () => filterByLocation(sampleMovies).filter(m => m.isTrending).slice(0, 4),
-    [filterByLocation],
+    () => memoizedMovies.filter(m => m.isTrending).slice(0, 4),
+    [memoizedMovies],
   );
-  const topRestaurants = useMemo(() => filterByLocation(sampleRestaurants).slice(0, 3), [filterByLocation]);
+  const topRestaurants = useMemo(() => memoizedRestaurants.slice(0, 3), [memoizedRestaurants]);
   const topActivities = useMemo(
-    () => filterByLocation(sampleActivities).filter(a => a.isPopular).slice(0, 3),
-    [filterByLocation],
+    () => memoizedActivities.filter(a => a.isPopular).slice(0, 3),
+    [memoizedActivities],
   );
 
   const [refreshing, setRefreshing] = useState(false);
@@ -421,7 +427,7 @@ export default function HomeScreen() {
               <Text style={styles.seeAll}>See All</Text>
             </Pressable>
           </View>
-          {filterByLocation(sampleShopping).slice(0, 3).map(store => {
+          {memoizedShopping.slice(0, 3).map(store => {
             const firstDeal = store.deals?.[0];
             if (!firstDeal) return null;
             return (

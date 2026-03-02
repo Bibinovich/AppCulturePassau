@@ -15,10 +15,12 @@ export default function RestaurantsScreen() {
   const [selectedCuisine, setSelectedCuisine] = useState('All');
   const { filterByLocation } = useLocationFilter();
 
+  const memoizedRestaurants = useMemo(() => filterByLocation(sampleRestaurants), [filterByLocation]);
+
   const filtered = useMemo(() => {
-    if (selectedCuisine === 'All') return filterByLocation(sampleRestaurants);
-    return filterByLocation(sampleRestaurants).filter(r => r.cuisine === selectedCuisine);
-  }, [selectedCuisine, filterByLocation]);
+    if (selectedCuisine === 'All') return memoizedRestaurants;
+    return memoizedRestaurants.filter(r => r.cuisine === selectedCuisine);
+  }, [selectedCuisine, memoizedRestaurants]);
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
