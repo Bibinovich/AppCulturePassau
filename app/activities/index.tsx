@@ -15,12 +15,14 @@ export default function ActivitiesScreen() {
   const [selectedCat, setSelectedCat] = useState('All');
   const { filterByLocation } = useLocationFilter();
 
-  const filtered = useMemo(() => {
-    if (selectedCat === 'All') return filterByLocation(sampleActivities);
-    return filterByLocation(sampleActivities).filter(a => a.category === selectedCat);
-  }, [selectedCat, filterByLocation]);
+  const memoizedActivities = useMemo(() => filterByLocation(sampleActivities), [filterByLocation]);
 
-  const popular = filterByLocation(sampleActivities).filter(a => a.isPopular);
+  const filtered = useMemo(() => {
+    if (selectedCat === 'All') return memoizedActivities;
+    return memoizedActivities.filter(a => a.category === selectedCat);
+  }, [selectedCat, memoizedActivities]);
+
+  const popular = useMemo(() => memoizedActivities.filter(a => a.isPopular), [memoizedActivities]);
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>

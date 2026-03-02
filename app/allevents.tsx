@@ -16,16 +16,18 @@ export default function AllEventsScreen() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const { filterByLocation } = useLocationFilter();
 
+  const memoizedEvents = useMemo(() => filterByLocation(sampleEvents), [filterByLocation]);
+
   const CATEGORIES = useMemo(
-    () => ['All', ...new Set(filterByLocation(sampleEvents).map(e => e.category))],
-    [filterByLocation],
+    () => ['All', ...new Set(memoizedEvents.map(e => e.category))],
+    [memoizedEvents],
   );
 
   const filtered = useMemo(() =>
     selectedCategory === 'All'
-      ? filterByLocation(sampleEvents)
-      : filterByLocation(sampleEvents).filter(e => e.category === selectedCategory),
-    [selectedCategory, filterByLocation]
+      ? memoizedEvents
+      : memoizedEvents.filter(e => e.category === selectedCategory),
+    [selectedCategory, memoizedEvents]
   );
 
   return (

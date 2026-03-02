@@ -15,12 +15,14 @@ export default function MoviesScreen() {
   const [selectedGenre, setSelectedGenre] = useState('All');
   const { filterByLocation } = useLocationFilter();
 
-  const filtered = useMemo(() => {
-    if (selectedGenre === 'All') return filterByLocation(sampleMovies);
-    return filterByLocation(sampleMovies).filter(m => m.genre.includes(selectedGenre));
-  }, [selectedGenre, filterByLocation]);
+  const memoizedMovies = useMemo(() => filterByLocation(sampleMovies), [filterByLocation]);
 
-  const trending = filterByLocation(sampleMovies).filter(m => m.isTrending);
+  const filtered = useMemo(() => {
+    if (selectedGenre === 'All') return memoizedMovies;
+    return memoizedMovies.filter(m => m.genre.includes(selectedGenre));
+  }, [selectedGenre, memoizedMovies]);
+
+  const trending = useMemo(() => memoizedMovies.filter(m => m.isTrending), [memoizedMovies]);
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>

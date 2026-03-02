@@ -15,10 +15,12 @@ export default function ShoppingScreen() {
   const [selectedCat, setSelectedCat] = useState('All');
   const { filterByLocation } = useLocationFilter();
 
+  const memoizedShopping = useMemo(() => filterByLocation(sampleShopping), [filterByLocation]);
+
   const filtered = useMemo(() => {
-    if (selectedCat === 'All') return filterByLocation(sampleShopping);
-    return filterByLocation(sampleShopping).filter(s => s.category === selectedCat);
-  }, [selectedCat, filterByLocation]);
+    if (selectedCat === 'All') return memoizedShopping;
+    return memoizedShopping.filter(s => s.category === selectedCat);
+  }, [selectedCat, memoizedShopping]);
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
