@@ -64,7 +64,7 @@ export function LocationPicker() {
 
   return (
     <>
-      <Pressable style={styles.trigger} onPress={open}>
+      <Pressable style={styles.trigger} onPress={open} accessibilityRole="button" accessibilityLabel="Open location picker">
         <View style={styles.triggerDot}>
           <Ionicons name="location" size={14} color="#FFF" />
         </View>
@@ -89,6 +89,8 @@ export function LocationPicker() {
                 }
               }}
               hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={step === 'city' ? 'Go back to country selection' : 'Close modal'}
             >
               <Ionicons
                 name={step === 'city' ? 'arrow-back' : 'close'}

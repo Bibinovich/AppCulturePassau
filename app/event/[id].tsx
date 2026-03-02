@@ -321,14 +321,14 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
           style={[styles.heroOverlay, { paddingTop: topInset }]}
         >
           <View style={styles.heroNav}>
-            <Pressable style={styles.navButton} onPress={() => router.back()}>
+            <Pressable style={styles.navButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
               <Ionicons name="arrow-back" size={22} color="#FFF" />
             </Pressable>
             <View style={styles.heroActions}>
-              <Pressable style={styles.navButton} onPress={handleShare}>
+              <Pressable style={styles.navButton} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share event">
                 <Ionicons name="share-outline" size={22} color="#FFF" />
               </Pressable>
-              <Pressable style={styles.navButton} onPress={handleSave}>
+              <Pressable style={styles.navButton} onPress={handleSave} accessibilityRole="button" accessibilityLabel={saved ? "Unsave event" : "Save event"}>
                 <Ionicons
                   name={saved ? 'bookmark' : 'bookmark-outline'}
                   size={22}
@@ -598,7 +598,7 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
             <View style={modalStyles.handle} />
             <View style={modalStyles.header}>
               <Text style={modalStyles.headerTitle}>Select Tickets</Text>
-              <Pressable onPress={() => setTicketModalVisible(false)}>
+              <Pressable onPress={() => setTicketModalVisible(false)} accessibilityRole="button" accessibilityLabel="Close ticket modal">
                 <Ionicons name="close-circle" size={28} color={Colors.textTertiary} />
               </Pressable>
             </View>
