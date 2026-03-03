@@ -154,6 +154,12 @@ export default function HomeScreen() {
     queryFn: getQueryFn({ on401: 'returnNull' }),
   });
 
+  const baseEvents = useMemo(() => filterByLocation(sampleEvents), [filterByLocation]);
+  const baseMovies = useMemo(() => filterByLocation(sampleMovies), [filterByLocation]);
+  const baseRestaurants = useMemo(() => filterByLocation(sampleRestaurants), [filterByLocation]);
+  const baseActivities = useMemo(() => filterByLocation(sampleActivities), [filterByLocation]);
+  const baseShopping = useMemo(() => filterByLocation(sampleShopping), [filterByLocation]);
+
   const timeGreeting = useMemo(() => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
@@ -168,8 +174,8 @@ export default function HomeScreen() {
   }, [users]);
 
   const featuredEvents = useMemo(
-    () => filterByLocation(sampleEvents).filter(e => e.isFeatured),
-    [filterByLocation],
+    () => baseEvents.filter(e => e.isFeatured),
+    [baseEvents],
   );
 
   const thisWeekEvents = useMemo(() => {
@@ -180,20 +186,20 @@ export default function HomeScreen() {
     const nowStr = getLocalYYYYMMDD(now);
     const weekLaterStr = getLocalYYYYMMDD(weekLater);
 
-    return filterByLocation(sampleEvents).filter(e => {
+    return baseEvents.filter(e => {
       if (!e.date) return false;
       return e.date >= nowStr && e.date <= weekLaterStr;
     });
-  }, [filterByLocation]);
+  }, [baseEvents]);
 
   const trendingMovies = useMemo(
-    () => filterByLocation(sampleMovies).filter(m => m.isTrending).slice(0, 4),
-    [filterByLocation],
+    () => baseMovies.filter(m => m.isTrending).slice(0, 4),
+    [baseMovies],
   );
-  const topRestaurants = useMemo(() => filterByLocation(sampleRestaurants).slice(0, 3), [filterByLocation]);
+  const topRestaurants = useMemo(() => baseRestaurants.slice(0, 3), [baseRestaurants]);
   const topActivities = useMemo(
-    () => filterByLocation(sampleActivities).filter(a => a.isPopular).slice(0, 3),
-    [filterByLocation],
+    () => baseActivities.filter(a => a.isPopular).slice(0, 3),
+    [baseActivities],
   );
 
   const [refreshing, setRefreshing] = useState(false);
@@ -421,7 +427,7 @@ export default function HomeScreen() {
               <Text style={styles.seeAll}>See All</Text>
             </Pressable>
           </View>
-          {filterByLocation(sampleShopping).slice(0, 3).map(store => {
+          {baseShopping.slice(0, 3).map(store => {
             const firstDeal = store.deals?.[0];
             if (!firstDeal) return null;
             return (

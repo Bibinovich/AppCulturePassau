@@ -1,0 +1,3 @@
+## 2024-05-20 - [Redundant Dataset Filtering with `useLocationFilter`]
+**Learning:** Returning a newly created array from custom hook methods (like `filterByLocation`) and repeatedly executing them within different `useMemo` blocks or iteration callbacks (like `forEach`) bypasses React's referential equality checks and performs unnecessary sequential filters on identical source data.
+**Action:** When a custom hook method returns a filtered array, invoke the filter once per dataset within a `useMemo` hook at the top level of the component and use the resulting memoized array for all downstream computations, filters, and rendering.
