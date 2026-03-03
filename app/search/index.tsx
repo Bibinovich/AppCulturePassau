@@ -119,7 +119,13 @@ export default function SearchScreen() {
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </Pressable>
         <View style={styles.searchBar}>
@@ -132,9 +138,15 @@ export default function SearchScreen() {
             onChangeText={setQuery}
             autoFocus
             returnKeyType="search"
+            accessibilityLabel="Search query input"
           />
           {query.length > 0 && (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
+            <Pressable
+              onPress={() => setQuery('')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search query"
+            >
               <Ionicons name="close-circle" size={18} color={Colors.textTertiary} />
             </Pressable>
           )}
@@ -146,6 +158,9 @@ export default function SearchScreen() {
           <Pressable
             style={[styles.typeChip, selectedType === 'all' && styles.typeChipActive]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSelectedType('all'); }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: selectedType === 'all' }}
+            accessibilityLabel={`Filter by All, ${typeCounts.all} results`}
           >
             <Text style={[styles.typeChipText, selectedType === 'all' && styles.typeChipTextActive]}>All ({typeCounts.all})</Text>
           </Pressable>
@@ -154,6 +169,9 @@ export default function SearchScreen() {
               key={type}
               style={[styles.typeChip, selectedType === type && { backgroundColor: TYPE_CONFIG[type].color, borderColor: TYPE_CONFIG[type].color }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSelectedType(type); }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedType === type }}
+              accessibilityLabel={`Filter by ${TYPE_CONFIG[type].label}, ${typeCounts[type]} results`}
             >
               <Ionicons name={TYPE_CONFIG[type].icon as any} size={14} color={selectedType === type ? '#FFF' : TYPE_CONFIG[type].color} />
               <Text style={[styles.typeChipText, selectedType === type && { color: '#FFF' }]}>{TYPE_CONFIG[type].label} ({typeCounts[type]})</Text>
@@ -213,7 +231,12 @@ export default function SearchScreen() {
             <Text style={styles.resultsCount}>{filteredResults.length} result{filteredResults.length !== 1 ? 's' : ''} found</Text>
             {filteredResults.map((result, index) => (
               <Animated.View key={`${result.type}-${result.id}`} entering={FadeInDown.delay(index * 40).duration(300)}>
-                <Pressable style={styles.resultCard} onPress={() => handleResultPress(result)}>
+                <Pressable
+                  style={styles.resultCard}
+                  onPress={() => handleResultPress(result)}
+                  accessibilityRole="button"
+                  accessibilityLabel={[result.title, result.subtitle, TYPE_CONFIG[result.type].label].filter(Boolean).join(', ')}
+                >
                   {result.imageUrl ? (
                     <Image source={{ uri: result.imageUrl }} style={styles.resultImage} />
                   ) : (
