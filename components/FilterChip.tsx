@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/colors';
@@ -14,11 +15,14 @@ export interface FilterItem {
 interface FilterChipProps {
   item: FilterItem;
   isActive: boolean;
-  onPress: () => void;
+  onPress?: () => void;
+  onSelect?: (id: string) => void;
   size?: 'small' | 'medium';
 }
 
-export function FilterChip({ item, isActive, onPress, size = 'medium' }: FilterChipProps) {
+// ⚡ Bolt: Memoized FilterChip to prevent unnecessary re-renders when parent lists update.
+// Impact: Reduces re-renders by skipping reconciliation when isActive and item props haven't changed.
+export const FilterChip = memo(({ item, isActive, onPress, onSelect, size = 'medium' }: FilterChipProps) => {
   const accentColor = item.color || Colors.primary;
   const isSmall = size === 'small';
 
@@ -26,7 +30,12 @@ export function FilterChip({ item, isActive, onPress, size = 'medium' }: FilterC
     <Pressable
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress();
+        // Fallback for older usages, but prefer the direct onSelect with ID for stable references
+        if (onSelect) {
+          onSelect(item.id);
+        } else if (onPress) {
+          onPress();
+        }
       }}
       style={({ pressed }) => [
         styles.chip,
@@ -75,7 +84,9 @@ export function FilterChip({ item, isActive, onPress, size = 'medium' }: FilterC
       ) : null}
     </Pressable>
   );
-}
+});
+
+FilterChip.displayName = 'FilterChip';
 
 interface FilterChipRowProps {
   items: FilterItem[];
@@ -84,7 +95,9 @@ interface FilterChipRowProps {
   size?: 'small' | 'medium';
 }
 
-export function FilterChipRow({ items, selectedId, onSelect, size = 'medium' }: FilterChipRowProps) {
+// ⚡ Bolt: Memoized FilterChipRow to prevent re-rendering the entire scroll view when sibling components update.
+// Impact: Parent components (like DirectoryScreen) can re-render without causing this list to re-render, saving JS thread time.
+export const FilterChipRow = memo(({ items, selectedId, onSelect, size = 'medium' }: FilterChipRowProps) => {
   return (
     <ScrollView
       horizontal
@@ -97,13 +110,15 @@ export function FilterChipRow({ items, selectedId, onSelect, size = 'medium' }: 
           key={item.id}
           item={item}
           isActive={selectedId === item.id}
-          onPress={() => onSelect(item.id)}
+          onSelect={onSelect}
           size={size}
         />
       ))}
     </ScrollView>
   );
-}
+});
+
+FilterChipRow.displayName = 'FilterChipRow';
 
 const styles = StyleSheet.create({
   row: {
