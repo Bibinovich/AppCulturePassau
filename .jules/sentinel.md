@@ -1,0 +1,4 @@
+## 2025-05-20 - [Hardcoded Admin Credentials]
+**Vulnerability:** Found a hardcoded fallback password `"admin123"` for the `/api/dashboard/login` endpoint if `ADMIN_USER_PASSWORD` was not set, alongside a duplicate declaration of `adminPassword`.
+**Learning:** Default fallback passwords on sensitive/admin endpoints expose the system to unauthorized access and override environment-based security controls. Also, typescript/javascript scoping can easily hide duplicate variable bindings if you aren't careful, though here `const` duplicate would have caused a runtime error or been shadowed if using `var`/`let` in a loose context (it was basically a syntax error waiting to happen or disabled by a specific tsconfig).
+**Prevention:** Remove fallback logic entirely. The application should fail securely (e.g. 500 error) when required environment variables for authentication are missing.
