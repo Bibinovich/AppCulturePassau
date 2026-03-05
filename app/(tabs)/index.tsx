@@ -14,7 +14,7 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useOnboarding } from '@/contexts/OnboardingContext';
+
 import { useSaved } from '@/contexts/SavedContext';
 import {
   sampleEvents,
@@ -146,7 +146,7 @@ function FeaturedEventCard({ event }: { event: SampleEvent }) {
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
-  const { state } = useOnboarding();
+
   const { filterByLocation } = useLocationFilter();
 
   const { data: users } = useQuery<User[]>({
@@ -167,9 +167,12 @@ export default function HomeScreen() {
     return user.displayName.split(' ')[0];
   }, [users]);
 
+  // ⚡ Bolt: Centralized location filtering to prevent redundant O(N) evaluations across multiple derived arrays
+  const localEvents = useMemo(() => filterByLocation(sampleEvents), [filterByLocation]);
+
   const featuredEvents = useMemo(
-    () => filterByLocation(sampleEvents).filter(e => e.isFeatured),
-    [filterByLocation],
+    () => localEvents.filter(e => e.isFeatured),
+    [localEvents],
   );
 
   const thisWeekEvents = useMemo(() => {
@@ -180,11 +183,11 @@ export default function HomeScreen() {
     const nowStr = getLocalYYYYMMDD(now);
     const weekLaterStr = getLocalYYYYMMDD(weekLater);
 
-    return filterByLocation(sampleEvents).filter(e => {
+    return localEvents.filter(e => {
       if (!e.date) return false;
       return e.date >= nowStr && e.date <= weekLaterStr;
     });
-  }, [filterByLocation]);
+  }, [localEvents]);
 
   const trendingMovies = useMemo(
     () => filterByLocation(sampleMovies).filter(m => m.isTrending).slice(0, 4),
@@ -496,7 +499,7 @@ export default function HomeScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.exploreCtaTitle}>Explore All Events</Text>
-              <Text style={styles.exploreCtaSub}>Discover what's happening near you</Text>
+              <Text style={styles.exploreCtaSub}>Discover what&apos;s happening near you</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.textTertiary} />
           </Pressable>
