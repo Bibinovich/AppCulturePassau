@@ -79,18 +79,20 @@ export default function ExploreScreen() {
   const { isEventSaved, toggleSaveEvent } = useSaved();
   const { filterByLocation } = useLocationFilter();
 
+  // ⚡ Bolt: Cache location-filtered dataset to prevent O(N) array regenerations on every search keystroke
+  const localEvents = useMemo(() => filterByLocation(sampleEvents) as SampleEvent[], [filterByLocation]);
+
   const categoryCounts = useMemo(() => {
-    const all = filterByLocation(sampleEvents) as SampleEvent[];
     const counts: Record<string, number> = {};
     for (const cat of exploreCategories) {
-      if (cat.label === 'All') counts[cat.label] = all.length;
-      else if (cat.label === 'Free') counts[cat.label] = all.filter(e => e.price === 0).length;
-      else if (cat.label === 'Council') counts[cat.label] = all.filter(e => e.isCouncil).length;
-      else if (cat.label === 'Events') counts[cat.label] = all.length;
-      else counts[cat.label] = all.filter(e => e.category === cat.label).length;
+      if (cat.label === 'All') counts[cat.label] = localEvents.length;
+      else if (cat.label === 'Free') counts[cat.label] = localEvents.filter(e => e.price === 0).length;
+      else if (cat.label === 'Council') counts[cat.label] = localEvents.filter(e => e.isCouncil).length;
+      else if (cat.label === 'Events') counts[cat.label] = localEvents.length;
+      else counts[cat.label] = localEvents.filter(e => e.category === cat.label).length;
     }
     return counts;
-  }, [filterByLocation]);
+  }, [localEvents]);
 
   const filterItems = useMemo(
     () =>
@@ -107,7 +109,7 @@ export default function ExploreScreen() {
   );
 
   const filteredEvents = useMemo(() => {
-    let events = filterByLocation(sampleEvents) as SampleEvent[];
+    let events = localEvents;
 
     if (selectedCategory !== 'All') {
       if (selectedCategory === 'Free') {
@@ -140,7 +142,7 @@ export default function ExploreScreen() {
       if (!a.isFeatured && b.isFeatured) return 1;
       return b.attending - a.attending;
     });
-  }, [search, selectedCategory, sortMode, filterByLocation]);
+  }, [search, selectedCategory, sortMode, localEvents]);
 
   const handleShareEvent = useCallback(async (event: SampleEvent) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
