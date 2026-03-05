@@ -1,0 +1,4 @@
+## 2024-05-14 - Hardcoded Admin Credentials Bypass
+**Vulnerability:** A hardcoded admin credential check fallback `username === "admin" && password === "admin123"` was left in the `/api/dashboard/login` endpoint logic. This effectively created a backdoor for admin access.
+**Learning:** Development-time conveniences or "fallbacks" for authentication should never be deployed to production, as they can inadvertently expose critical systems.
+**Prevention:** Rely entirely on robust, database-backed authentication and use environment variables properly when needed, without fallback to insecure defaults. Always remove temporary "backdoors" before committing code.
