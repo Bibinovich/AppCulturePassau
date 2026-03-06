@@ -1,0 +1,3 @@
+## 2024-05-24 - Accessibility labels for Icon-Only Buttons
+**Learning:** React Native/Expo interactive elements (e.g., icon-only `Pressable` components) frequently lack accessibility context, meaning screen readers only announce them as "button" or not at all, severely degrading navigation accessibility for non-sighted users. Standard web `aria-*` attributes are not sufficient in this environment.
+**Action:** When implementing or modifying icon-only `Pressable` components in this Expo app, explicitly provide both `accessibilityRole="button"` and a descriptive `accessibilityLabel` prop (e.g., "Go back", "Search activities").
