@@ -1,0 +1,4 @@
+## 2024-05-24 - Hardcoded Secret / Fallback Password in `server/routes.ts`
+**Vulnerability:** A hardcoded fallback password `admin123` was present in the `/api/dashboard/login` endpoint logic in `server/routes.ts`. Specifically, if `process.env.ADMIN_USER_PASSWORD` was empty, the code fell back to `"admin123"`, and then allowed a direct login bypass using this static credential.
+**Learning:** Hardcoded secrets in application logic, especially in fallbacks, bypass the entire security design (like checking the environment variables). In this codebase, it was used as a fallback but created a serious backdoor.
+**Prevention:** Never use hardcoded secrets in logic, even as fallbacks for development. Instead, explicitly fail if a required secret is missing, or rely exclusively on the database lookup and proper password hashing logic.
