@@ -47,50 +47,50 @@ export default function SearchScreen() {
   const [selectedType, setSelectedType] = useState<ResultType | 'all'>('all');
   const { filterByLocation } = useLocationFilter();
 
+  // ⚡ Bolt Optimization: Memoize the base searchable dataset independently
+  // so we don't recalculate lowercased strings and map objects on every keystroke
+  const searchableDataset = useMemo(() => {
+    return [
+      ...filterByLocation(sampleEvents).map(e => ({
+        result: { id: e.id, type: 'event' as ResultType, title: e.title, subtitle: `${e.communityTag} · ${e.venue}`, imageUrl: e.imageUrl, icon: 'calendar', color: '#E85D3A' },
+        searchStr: `${e.title} ${e.communityTag} ${e.venue}`.toLowerCase(),
+      })),
+      ...filterByLocation(sampleMovies).map(m => ({
+        result: { id: m.id, type: 'movie' as ResultType, title: m.title, subtitle: `${m.language} · ${m.genre.join(', ')}`, imageUrl: m.posterUrl, icon: 'film', color: '#9B59B6' },
+        searchStr: `${m.title} ${m.language} ${m.genre.join(' ')}`.toLowerCase(),
+      })),
+      ...filterByLocation(sampleRestaurants).map(r => ({
+        result: { id: r.id, type: 'restaurant' as ResultType, title: r.name, subtitle: `${r.cuisine} · ${r.priceRange}`, imageUrl: r.imageUrl, icon: 'restaurant', color: '#2ECC71' },
+        searchStr: `${r.name} ${r.cuisine} ${r.description}`.toLowerCase(),
+      })),
+      ...filterByLocation(sampleActivities).map(a => ({
+        result: { id: a.id, type: 'activity' as ResultType, title: a.name, subtitle: `${a.category} · ${a.priceLabel}`, imageUrl: a.imageUrl, icon: 'football', color: '#3498DB' },
+        searchStr: `${a.name} ${a.category} ${a.description}`.toLowerCase(),
+      })),
+      ...filterByLocation(sampleShopping).map(s => ({
+        result: { id: s.id, type: 'shopping' as ResultType, title: s.name, subtitle: `${s.category} · ${s.location}`, imageUrl: s.imageUrl, icon: 'bag', color: '#F2A93B' },
+        searchStr: `${s.name} ${s.category} ${s.description}`.toLowerCase(),
+      })),
+      ...sampleCommunities.map(c => ({
+        result: { id: c.id, type: 'community' as ResultType, title: c.name, subtitle: `${c.category} · ${c.members} members`, icon: 'people', color: '#16656E' },
+        searchStr: `${c.name} ${c.category}`.toLowerCase(),
+      }))
+    ];
+  }, [filterByLocation]);
+
   const allResults = useMemo((): SearchResult[] => {
     const q = query.toLowerCase().trim();
     if (!q) return [];
 
     const results: SearchResult[] = [];
-
-    filterByLocation(sampleEvents).forEach(e => {
-      if (e.title.toLowerCase().includes(q) || e.communityTag.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q)) {
-        results.push({ id: e.id, type: 'event', title: e.title, subtitle: `${e.communityTag} · ${e.venue}`, imageUrl: e.imageUrl, icon: 'calendar', color: '#E85D3A' });
+    for (let i = 0; i < searchableDataset.length; i++) {
+      if (searchableDataset[i].searchStr.includes(q)) {
+        results.push(searchableDataset[i].result);
       }
-    });
-
-    filterByLocation(sampleMovies).forEach(m => {
-      if (m.title.toLowerCase().includes(q) || m.language.toLowerCase().includes(q) || m.genre.some(g => g.toLowerCase().includes(q))) {
-        results.push({ id: m.id, type: 'movie', title: m.title, subtitle: `${m.language} · ${m.genre.join(', ')}`, imageUrl: m.posterUrl, icon: 'film', color: '#9B59B6' });
-      }
-    });
-
-    filterByLocation(sampleRestaurants).forEach(r => {
-      if (r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)) {
-        results.push({ id: r.id, type: 'restaurant', title: r.name, subtitle: `${r.cuisine} · ${r.priceRange}`, imageUrl: r.imageUrl, icon: 'restaurant', color: '#2ECC71' });
-      }
-    });
-
-    filterByLocation(sampleActivities).forEach(a => {
-      if (a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)) {
-        results.push({ id: a.id, type: 'activity', title: a.name, subtitle: `${a.category} · ${a.priceLabel}`, imageUrl: a.imageUrl, icon: 'football', color: '#3498DB' });
-      }
-    });
-
-    filterByLocation(sampleShopping).forEach(s => {
-      if (s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)) {
-        results.push({ id: s.id, type: 'shopping', title: s.name, subtitle: `${s.category} · ${s.location}`, imageUrl: s.imageUrl, icon: 'bag', color: '#F2A93B' });
-      }
-    });
-
-    sampleCommunities.forEach(c => {
-      if (c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)) {
-        results.push({ id: c.id, type: 'community', title: c.name, subtitle: `${c.category} · ${c.members} members`, icon: 'people', color: '#16656E' });
-      }
-    });
+    }
 
     return results;
-  }, [query, filterByLocation]);
+  }, [query, searchableDataset]);
 
   const filteredResults = useMemo(() => {
     if (selectedType === 'all') return allResults;

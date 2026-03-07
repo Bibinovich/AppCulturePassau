@@ -1,0 +1,3 @@
+## 2024-05-14 - Optimize Search Component
+**Learning:** In the React Native frontend search component (`app/search/index.tsx`), recalculating lowercased properties, mapping to search results shapes, and re-running `filterByLocation` on every single keystroke creates significant CPU overhead and typing latency.
+**Action:** Independently memoize the base dataset transformations (e.g., mapping to `SearchResult` with a pre-computed lowercase search string) using `useMemo` so they only recalculate when `filterByLocation` changes, completely skipping object creation and lowercasing inside the main per-keystroke render loop.
