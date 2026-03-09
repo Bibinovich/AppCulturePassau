@@ -979,6 +979,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // === Dashboard ===
   app.post("/api/dashboard/login", async (req: Request, res: Response) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!rateLimit(`login:${clientIp}`, 5, 300000)) { // 5 attempts per 5 minutes
+      return res.status(429).json({ success: false, error: "Too many login attempts. Please try again later." });
+    }
+
     const { username, password } = req.body;
     const adminPassword = process.env.ADMIN_USER_PASSWORD;
 
@@ -987,25 +992,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ success: false, error: "Server configuration error" });
     }
 
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
-
-    // Fallback for hardcoded admin login
-    if (username === "admin" && password === adminPassword) {
-      return res.json({ success: true });
-    }
-
     // Look up user in database
     const user = await storage.getUserByUsername(username);
-    if (!user) {
-      return res.status(401).json({ success: false, error: "Invalid credentials" });
-    }
 
-    // Verify password securely
-    const isValid = await bcrypt.compare(password, user.password);
-    if (isValid) {
-      res.json({ success: true, userId: user.id });
-    } else {
-      res.status(401).json({ success: false, error: "Invalid credentials" });
+    if (user) {
+      // Verify password securely
+      const isValid = await bcrypt.compare(password, user.password);
+      if (isValid) {
+        return res.json({ success: true, userId: user.id });
+      }
     }
 
     // Fallback to checking DB users
