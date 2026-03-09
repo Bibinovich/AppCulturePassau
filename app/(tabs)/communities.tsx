@@ -275,8 +275,17 @@ export default function CommunitiesScreen() {
     queryKey: ['/api/profiles'],
   });
 
+  // Pre-compute searchable text to prevent expensive string operations on every keystroke
+  const searchableProfiles = useMemo(() => {
+    return (allProfilesData ?? []).map(p => {
+      const tags = Array.isArray(p.tags) ? (p.tags as string[]) : [];
+      const _searchableText = `${p.name} ${p.description ?? ''} ${p.category ?? ''} ${p.city ?? ''} ${tags.join(' ')}`.toLowerCase();
+      return { ...p, _searchableText };
+    });
+  }, [allProfilesData]);
+
   const filteredProfiles = useMemo(() => {
-    let profiles = allProfilesData ?? [];
+    let profiles = searchableProfiles;
 
     if (selectedType !== 'all') {
       profiles = profiles.filter(p => p.entityType === selectedType);
@@ -284,20 +293,11 @@ export default function CommunitiesScreen() {
 
     if (search.trim()) {
       const q = search.toLowerCase();
-      profiles = profiles.filter(p => {
-        const tags = Array.isArray(p.tags) ? (p.tags as string[]) : [];
-        return (
-          p.name.toLowerCase().includes(q) ||
-          (p.description ?? '').toLowerCase().includes(q) ||
-          (p.category ?? '').toLowerCase().includes(q) ||
-          (p.city ?? '').toLowerCase().includes(q) ||
-          tags.some(t => t.toLowerCase().includes(q))
-        );
-      });
+      profiles = profiles.filter(p => p._searchableText.includes(q));
     }
 
     return profiles;
-  }, [allProfilesData, search, selectedType]);
+  }, [searchableProfiles, search, selectedType]);
 
   const typeCounts = useMemo(() => {
     const profiles = allProfilesData ?? [];
