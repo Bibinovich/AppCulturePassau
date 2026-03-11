@@ -186,7 +186,13 @@ function CommunityCard({ profile, index }: { profile: Profile; index: number }) 
             </View>
           </View>
 
-          <Pressable hitSlop={8} onPress={handleShare} style={styles.shareBtn}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Share ${profile.name}`}
+            hitSlop={8}
+            onPress={handleShare}
+            style={styles.shareBtn}
+          >
             <Ionicons name="share-outline" size={17} color={Colors.textTertiary} />
           </Pressable>
         </View>
@@ -371,7 +377,12 @@ export default function CommunitiesScreen() {
           clearButtonMode="never"
         />
         {search.length > 0 && (
-          <Pressable onPress={() => setSearch('')} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            onPress={() => setSearch('')}
+            hitSlop={8}
+          >
             <Ionicons name="close-circle" size={18} color={Colors.textTertiary} />
           </Pressable>
         )}
