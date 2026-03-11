@@ -165,6 +165,8 @@ function DirectoryCard({ profile, index }: { profile: Profile; index: number }) 
 
         {/* CTA — navigates to the same route as the card press */}
         <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`View Details for ${profile.name}`}
           style={styles.cardAction}
           onPress={() =>
             router.push({ pathname: '/profile/[id]', params: { id: profile.id } })
@@ -267,7 +269,12 @@ export default function DirectoryScreen() {
           returnKeyType="search"
         />
         {search.length > 0 && (
-          <Pressable onPress={() => setSearch('')} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            onPress={() => setSearch('')}
+            hitSlop={8}
+          >
             <Ionicons name="close-circle" size={22} color={Colors.textTertiary} />
           </Pressable>
         )}
