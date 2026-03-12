@@ -1,0 +1,4 @@
+## 2024-05-24 - [CRITICAL] Fix hardcoded admin credentials
+**Vulnerability:** A hardcoded admin password ("admin123") was present in the `/api/dashboard/login` route as a fallback mechanism.
+**Learning:** Even though the password was intended to be pulled from an environment variable (`ADMIN_USER_PASSWORD`), the fallback hardcoded value "admin123" was easily accessible within the source code, allowing unauthorized access if the environment variable was missing or explicitly if an attacker provided "admin123". This defeats the purpose of securing credentials via environment variables.
+**Prevention:** Never use hardcoded fallback values for sensitive credentials, especially in authentication endpoints. If an environment variable is required and missing, the application should log an error and fail securely, denying access rather than falling back to a known, hardcoded secret.
