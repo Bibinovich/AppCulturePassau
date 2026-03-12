@@ -1,0 +1,3 @@
+## 2025-02-24 - Explicit Accessibility Props for Icon-Only Buttons in React Native/Expo
+**Learning:** In React Native/Expo applications, interactive elements like icon-only `Pressable` components require explicit `accessibilityRole="button"` and `accessibilityLabel` props to be properly interpreted and announced by screen readers. These do not automatically inherit or infer semantics from standard web `aria-*` attributes.
+**Action:** Always ensure that any `Pressable` or `TouchableOpacity` that only contains icons (and no text content) has appropriate `accessibilityRole` and descriptive `accessibilityLabel` properties set so screen reader users understand the action triggered by the button.
