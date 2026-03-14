@@ -1,0 +1,3 @@
+## 2024-03-14 - Interactive Elements Accessibility in React Native/Expo
+**Learning:** When improving accessibility for React Native/Expo interactive elements (e.g., icon-only Pressable components), utilize the accessibilityRole and accessibilityLabel props instead of standard web aria-* attributes. Screen readers correctly interpret these properties in the native environments (iOS/Android), and React Native Web properly maps them to aria-* attributes.
+**Action:** Always use `accessibilityRole="button"` and `accessibilityLabel="..."` on `Pressable` or `TouchableOpacity` elements, especially when they only contain icons or lack visible text labels.

@@ -70,7 +70,7 @@ export default function EventDetailScreen() {
         ]}
       >
         <Text style={styles.errorText}>Event not found</Text>
-        <Pressable onPress={() => router.back()}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
           <Text style={styles.backLink}>Go Back</Text>
         </Pressable>
       </View>
@@ -321,14 +321,14 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
           style={[styles.heroOverlay, { paddingTop: topInset }]}
         >
           <View style={styles.heroNav}>
-            <Pressable style={styles.navButton} onPress={() => router.back()}>
+            <Pressable style={styles.navButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
               <Ionicons name="arrow-back" size={22} color="#FFF" />
             </Pressable>
             <View style={styles.heroActions}>
-              <Pressable style={styles.navButton} onPress={handleShare}>
+              <Pressable style={styles.navButton} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share event">
                 <Ionicons name="share-outline" size={22} color="#FFF" />
               </Pressable>
-              <Pressable style={styles.navButton} onPress={handleSave}>
+              <Pressable style={styles.navButton} onPress={handleSave} accessibilityRole="button" accessibilityLabel={saved ? "Remove from saved events" : "Save event"}>
                 <Ionicons
                   name={saved ? 'bookmark' : 'bookmark-outline'}
                   size={22}
@@ -581,6 +581,8 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
             pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
           ]}
           onPress={handleGetTickets}
+          accessibilityRole="button"
+          accessibilityLabel="Get tickets for this event"
         >
           <Ionicons name="ticket" size={20} color="#FFF" />
           <Text style={styles.buyText}>Get Tickets</Text>
@@ -598,7 +600,7 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
             <View style={modalStyles.handle} />
             <View style={modalStyles.header}>
               <Text style={modalStyles.headerTitle}>Select Tickets</Text>
-              <Pressable onPress={() => setTicketModalVisible(false)}>
+              <Pressable onPress={() => setTicketModalVisible(false)} accessibilityRole="button" accessibilityLabel="Close ticket selection">
                 <Ionicons name="close-circle" size={28} color={Colors.textTertiary} />
               </Pressable>
             </View>
@@ -690,6 +692,8 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }
                       }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Decrease quantity"
                     >
                       <Ionicons name="remove" size={20} color={quantity <= 1 ? Colors.textTertiary : Colors.primary} />
                     </Pressable>
@@ -702,6 +706,8 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }
                       }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Increase quantity"
                     >
                       <Ionicons name="add" size={20} color={quantity >= maxQty ? Colors.textTertiary : Colors.primary} />
                     </Pressable>
