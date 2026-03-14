@@ -480,6 +480,7 @@ var db = drizzle(pool, { schema: schema_exports });
 // server/storage.ts
 import { eq, and, desc, sql as sql2, lte, gte, inArray } from "drizzle-orm";
 import QRCode from "qrcode";
+import bcrypt from "bcryptjs";
 var DatabaseStorage = class {
   async getUser(id) {
     const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -490,12 +491,17 @@ var DatabaseStorage = class {
     return user;
   }
   async createUser(data) {
-    const [user] = await db.insert(users).values(data).returning();
+    const hashedPassword = await bcrypt.hash(data.password, 10);
+    const [user] = await db.insert(users).values({ ...data, password: hashedPassword }).returning();
     await db.insert(wallets).values({ userId: user.id });
     return user;
   }
   async updateUser(id, data) {
-    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    const updateData = { ...data };
+    if (updateData.password) {
+      updateData.password = await bcrypt.hash(updateData.password, 10);
+    }
+    const [user] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
     return user;
   }
   async getAllUsers() {
@@ -697,11 +703,7 @@ var DatabaseStorage = class {
     const followerRecords = await db.select().from(follows).where(eq(follows.targetId, profileId));
     if (followerRecords.length === 0) return [];
     const userIds = followerRecords.map((f) => f.followerId);
-    const members = [];
-    for (const uid of userIds) {
-      const user = await this.getUser(uid);
-      if (user) members.push(user);
-    }
+    const members = await db.select().from(users).where(inArray(users.id, userIds));
     return members;
   }
   // === Sponsors ===
@@ -727,12 +729,19 @@ var DatabaseStorage = class {
   // Event Sponsors
   async getEventSponsors(eventId) {
     const es = await db.select().from(eventSponsors).where(eq(eventSponsors.eventId, eventId)).orderBy(desc(eventSponsors.logoPriority));
-    const results = [];
-    for (const e of es) {
-      const sponsor = await this.getSponsor(e.sponsorId);
-      results.push({ ...e, sponsor });
+    if (es.length === 0) {
+      return [];
     }
-    return results;
+    const sponsorIds = es.map((e) => e.sponsorId);
+    const fetchedSponsors = await db.select().from(sponsors).where(inArray(sponsors.id, sponsorIds));
+    const sponsorMap = /* @__PURE__ */ new Map();
+    for (const sponsor of fetchedSponsors) {
+      sponsorMap.set(sponsor.id, sponsor);
+    }
+    return es.map((e) => ({
+      ...e,
+      sponsor: sponsorMap.get(e.sponsorId)
+    }));
   }
   async addEventSponsor(eventId, sponsorId, tier) {
     const [es] = await db.insert(eventSponsors).values({ eventId, sponsorId, tier }).returning();
@@ -747,10 +756,6 @@ var DatabaseStorage = class {
     const now = /* @__PURE__ */ new Date();
     let query = db.select().from(sponsorPlacements);
     const placements = placementType ? await query.where(and(eq(sponsorPlacements.placementType, placementType), lte(sponsorPlacements.startDate, now), gte(sponsorPlacements.endDate, now))).orderBy(desc(sponsorPlacements.weight)) : await query.orderBy(desc(sponsorPlacements.weight));
-    const results = [];
-    for (const p2 of placements) {
-      const sponsor = await this.getSponsor(p2.sponsorId);
-      results.push({ ...p2, sponsor });
     if (placements.length === 0) return [];
     const sponsorIds = [...new Set(placements.map((p2) => p2.sponsorId))];
     const fetchedSponsors = await db.select().from(sponsors).where(inArray(sponsors.id, sponsorIds));
@@ -817,12 +822,6 @@ var DatabaseStorage = class {
       ...r,
       perk: perksMap.get(r.perkId)
     }));
-    const results = [];
-    for (const r of redemptions) {
-      const perk = await this.getPerk(r.perkId);
-      results.push({ ...r, perk });
-    }
-    return results;
   }
   // === Memberships ===
   async getMembership(userId) {
@@ -1210,24 +1209,51 @@ function rateLimit(key, maxRequests = 10, windowMs = 6e4) {
   return true;
 }
 
+// server/services/dashboard.ts
+function calculateEventBreakdown(tickets2) {
+  const eventMap = /* @__PURE__ */ new Map();
+  for (const t of tickets2) {
+    const existing = eventMap.get(t.eventId) || {
+      eventId: t.eventId,
+      eventTitle: t.eventTitle,
+      tickets: 0,
+      revenue: 0,
+      scanned: 0,
+      organizerAmount: 0
+    };
+    existing.tickets += t.quantity || 1;
+    existing.revenue += t.totalPrice || 0;
+    existing.organizerAmount += t.organizerAmount || 0;
+    if (t.status === "used") {
+      existing.scanned += t.quantity || 1;
+    }
+    eventMap.set(t.eventId, existing);
+  }
+  return Array.from(eventMap.values()).sort((a, b) => b.revenue - a.revenue);
+}
+
 // server/routes.ts
+import bcrypt2 from "bcryptjs";
 function p(val) {
   return Array.isArray(val) ? val[0] : val;
 }
 async function registerRoutes(app2) {
   app2.get("/api/users", async (_req, res) => {
     const users2 = await storage.getAllUsers();
-    res.json(users2);
+    const sanitizedUsers = users2.map(({ password, ...rest }) => rest);
+    res.json(sanitizedUsers);
   });
   app2.get("/api/users/:id", async (req, res) => {
     const user = await storage.getUser(p(req.params.id));
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json(user);
+    const { password, ...sanitizedUser } = user;
+    res.json(sanitizedUser);
   });
   app2.post("/api/users", async (req, res) => {
     try {
       const user = await storage.createUser(req.body);
-      res.status(201).json(user);
+      const { password, ...sanitizedUser } = user;
+      res.status(201).json(sanitizedUser);
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -1235,7 +1261,8 @@ async function registerRoutes(app2) {
   app2.put("/api/users/:id", async (req, res) => {
     const user = await storage.updateUser(p(req.params.id), req.body);
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json(user);
+    const { password, ...sanitizedUser } = user;
+    res.json(sanitizedUser);
   });
   app2.get("/api/profiles", async (req, res) => {
     const entityType = req.query.type;
@@ -1936,21 +1963,13 @@ async function registerRoutes(app2) {
       const allTickets = await storage.getAllTickets();
       const allUsers = await storage.getAllUsers();
       const allPerks = await storage.getAllPerks();
-      const totalRevenue = allTickets.reduce((sum, t) => sum + (t.totalPrice || 0), 0);
-      const platformRevenue = allTickets.reduce((sum, t) => sum + (t.platformFee || 0), 0);
-      const organizerRevenue = allTickets.reduce((sum, t) => sum + (t.organizerAmount || 0), 0);
-      const scannedTickets = allTickets.filter((t) => t.status === "used").length;
-      const confirmedTickets = allTickets.filter((t) => t.status === "confirmed").length;
-      const cancelledTickets = allTickets.filter((t) => t.status === "cancelled").length;
-      const eventMap = /* @__PURE__ */ new Map();
-      for (const t of allTickets) {
-        const existing = eventMap.get(t.eventId) || { eventId: t.eventId, eventTitle: t.eventTitle, tickets: 0, revenue: 0, scanned: 0, organizerAmount: 0 };
-        existing.tickets += t.quantity || 1;
-        existing.revenue += t.totalPrice || 0;
-        existing.organizerAmount += t.organizerAmount || 0;
-        if (t.status === "used") existing.scanned += t.quantity || 1;
-        eventMap.set(t.eventId, existing);
-      }
+      let totalRevenue = 0;
+      let platformRevenue = 0;
+      let organizerRevenue = 0;
+      let scannedTickets = 0;
+      let confirmedTickets = 0;
+      let cancelledTickets = 0;
+      const eventBreakdown = calculateEventBreakdown(allTickets);
       res.json({
         totalTickets: allTickets.length,
         confirmedTickets,
@@ -1961,7 +1980,7 @@ async function registerRoutes(app2) {
         organizerRevenue: Math.round(organizerRevenue * 100) / 100,
         totalUsers: allUsers.length,
         totalPerks: allPerks.length,
-        eventBreakdown: Array.from(eventMap.values()).sort((a, b) => b.revenue - a.revenue)
+        eventBreakdown
       });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -2031,11 +2050,36 @@ async function registerRoutes(app2) {
   app2.post("/api/dashboard/login", async (req, res) => {
     const { username, password } = req.body;
     const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
+    if (!process.env.ADMIN_USER_PASSWORD) {
+      console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
+      return res.status(500).json({ success: false, error: "Server configuration error" });
+    }
     if (username === "admin" && password === adminPassword) {
-      res.json({ success: true });
+      return res.json({ success: true });
+    }
+    const user = await storage.getUserByUsername(username);
+    if (!user) {
+      return res.status(401).json({ success: false, error: "Invalid credentials" });
+    }
+    const isValid = await bcrypt2.compare(password, user.password);
+    if (isValid) {
+      res.json({ success: true, userId: user.id });
     } else {
       res.status(401).json({ success: false, error: "Invalid credentials" });
     }
+    try {
+      const dbUser = await storage.getUserByUsername(username);
+      if (dbUser && dbUser.password) {
+        const bcrypt3 = await import("bcryptjs");
+        const isValid2 = await bcrypt3.compare(password, dbUser.password);
+        if (isValid2) {
+          return res.json({ success: true });
+        }
+      }
+    } catch (e) {
+      console.error("Login fallback error:", e);
+    }
+    res.status(401).json({ success: false, error: "Invalid credentials" });
   });
   app2.get("/api/cpid/registry", async (_req, res) => {
     const entries = await getAllRegistryEntries();
@@ -2082,28 +2126,24 @@ async function registerRoutes(app2) {
         { name: "DJ Kai Lin", slug: "dj-kai-lin", entityType: "artist", description: "Fusion DJ blending Asian electronic beats with traditional Chinese instruments.", category: "Musician", city: "Sydney", country: "Australia", bio: "Headlining cultural festivals across Australia, NZ, and Asia since 2019.", socialLinks: { instagram: "https://instagram.com/djkailin", tiktok: "https://tiktok.com/@djkailin", spotify: "https://open.spotify.com/artist/djkailin" }, images: [], tags: ["dj", "electronic", "fusion", "chinese"], followersCount: 8200, rating: 4.8, isVerified: true },
         { name: "Ravi Patel", slug: "ravi-patel", entityType: "artist", description: "Stand-up comedian known for hilarious cross-cultural comedy about the immigrant experience.", category: "Comedian", city: "Auckland", country: "New Zealand", bio: "Netflix special 'Between Two Cultures' streamed in 12 countries.", socialLinks: { instagram: "https://instagram.com/ravipatel", youtube: "https://youtube.com/ravipatel", twitter: "https://twitter.com/ravipatel" }, images: [], tags: ["comedy", "stand-up", "indian"], followersCount: 12e3, rating: 4.7, isVerified: true }
       ];
-      const createdProfiles = [];
-      for (const p2 of seedProfiles) {
-        const created = await storage.createProfile(p2);
-        createdProfiles.push(created);
-      }
-      for (const cp of createdProfiles) {
-        await generateCpid(cp.id, cp.entityType);
-      }
+      const createdProfiles = await Promise.all(
+        seedProfiles.map((p2) => storage.createProfile(p2))
+      );
+      await Promise.all(
+        createdProfiles.map((cp) => generateCpid(cp.id, cp.entityType))
+      );
       const seedSponsors = [
         { name: "Telstra", description: "Australia's leading telecommunications company supporting multicultural communities.", logoUrl: "", websiteUrl: "https://telstra.com.au", sponsorType: "corporate", city: "Melbourne", country: "Australia", socialLinks: { linkedin: "https://linkedin.com/company/telstra", twitter: "https://twitter.com/telstra" }, contactEmail: "partnerships@telstra.com.au" },
         { name: "ANZ Bank", description: "Banking partner empowering diverse communities through financial inclusion programs.", logoUrl: "", websiteUrl: "https://anz.com.au", sponsorType: "corporate", city: "Sydney", country: "Australia", socialLinks: { linkedin: "https://linkedin.com/company/anz-bank", facebook: "https://facebook.com/ANZAustralia" }, contactEmail: "community@anz.com.au" },
         { name: "SBS Australia", description: "Australia's multicultural and multilingual broadcaster, celebrating diversity in media.", logoUrl: "", websiteUrl: "https://sbs.com.au", sponsorType: "corporate", city: "Sydney", country: "Australia", socialLinks: { instagram: "https://instagram.com/sbsaustralia", twitter: "https://twitter.com/SBS" }, contactEmail: "partnerships@sbs.com.au" },
         { name: "Auckland Foundation", description: "Community trust supporting cultural initiatives and events in Auckland.", logoUrl: "", websiteUrl: "https://aucklandfoundation.org.nz", sponsorType: "local", city: "Auckland", country: "New Zealand", socialLinks: { facebook: "https://facebook.com/aucklandfoundation" }, contactEmail: "grants@aucklandfoundation.org.nz" }
       ];
-      const createdSponsors = [];
-      for (const s of seedSponsors) {
-        const created = await storage.createSponsor(s);
-        createdSponsors.push(created);
-      }
-      for (const cs of createdSponsors) {
-        await generateCpid(cs.id, "sponsor");
-      }
+      const createdSponsors = await Promise.all(
+        seedSponsors.map((s) => storage.createSponsor(s))
+      );
+      await Promise.all(
+        createdSponsors.map((cs) => generateCpid(cs.id, "sponsor"))
+      );
       const seedPerks = [
         { title: "20% Off First Event Ticket", description: "Get 20% off your first event ticket purchase on CulturePass.", perkType: "discount_percent", discountPercent: 20, providerType: "platform", providerName: "CulturePass", category: "tickets", startDate: /* @__PURE__ */ new Date(), endDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3), usageLimit: 1e3, perUserLimit: 1 },
         { title: "Free Entry to Community Meetups", description: "Attend any community meetup event for free this month.", perkType: "free_ticket", providerType: "platform", providerName: "CulturePass", category: "events", startDate: /* @__PURE__ */ new Date(), endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3), usageLimit: 500, perUserLimit: 3 },
@@ -2113,10 +2153,11 @@ async function registerRoutes(app2) {
         { title: "15% Off Sari Silk Boutique", description: "Show your CulturePass app for 15% off any purchase at Sari Silk Boutique.", perkType: "discount_percent", discountPercent: 15, providerType: "business", providerName: "Sari Silk Boutique", category: "shopping", startDate: /* @__PURE__ */ new Date(), endDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3), usageLimit: 300, perUserLimit: 2 },
         { title: "$5 Wallet Cashback", description: "Get $5 credited to your CulturePass Wallet on your next ticket purchase over $30.", perkType: "cashback", discountFixedCents: 500, providerType: "platform", providerName: "CulturePass", category: "wallet", startDate: /* @__PURE__ */ new Date(), endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3), usageLimit: 1e3, perUserLimit: 1 }
       ];
-      for (const pk of seedPerks) {
-        await storage.createPerk(pk);
+      await Promise.all(seedPerks.map((pk) => storage.createPerk(pk)));
+      const demoPassword = process.env.DEMO_USER_PASSWORD;
+      if (!demoPassword) {
+        throw new Error("DEMO_USER_PASSWORD environment variable is required for seeding the demo account");
       }
-      const demoPassword = process.env.DEMO_USER_PASSWORD || "demo123";
       const demoUser = await storage.createUser({ username: "demo", password: demoPassword });
       await storage.updateUser(demoUser.id, {
         displayName: "Alex Chen",
@@ -2153,18 +2194,18 @@ async function registerRoutes(app2) {
         { userId: demoUser.id, title: "New Perk Available", message: "Get 20% off your first event ticket purchase.", type: "perk" },
         { userId: demoUser.id, title: "Community Update", message: "Indian Community Australia posted a new event.", type: "community" }
       ];
-      for (const n of notifData) {
-        await storage.createNotification(n);
-      }
+      await Promise.all(
+        notifData.map((n) => storage.createNotification(n))
+      );
       const ticketData = [
         { userId: demoUser.id, eventId: "evt-001", eventTitle: "Diwali Festival of Lights 2026", eventDate: "2026-10-25", eventTime: "6:00 PM", eventVenue: "Sydney Opera House Forecourt", tierName: "VIP", quantity: 2, totalPrice: 120, currency: "AUD", status: "confirmed", imageColor: "#FF6B35" },
         { userId: demoUser.id, eventId: "evt-002", eventTitle: "Chinese New Year Gala", eventDate: "2026-02-17", eventTime: "7:30 PM", eventVenue: "Melbourne Convention Centre", tierName: "General", quantity: 1, totalPrice: 45, currency: "AUD", status: "used", imageColor: "#E74C3C" },
         { userId: demoUser.id, eventId: "evt-003", eventTitle: "Bollywood Night Live", eventDate: "2026-03-15", eventTime: "8:00 PM", eventVenue: "Darling Harbour Theatre", tierName: "Premium", quantity: 3, totalPrice: 225, currency: "AUD", status: "confirmed", imageColor: "#9B59B6" },
         { userId: demoUser.id, eventId: "evt-004", eventTitle: "Cultural Food Festival", eventDate: "2026-04-10", eventTime: "11:00 AM", eventVenue: "Centennial Park", tierName: "General", quantity: 2, totalPrice: 30, currency: "AUD", status: "confirmed", imageColor: "#2ECC71" }
       ];
-      for (const t of ticketData) {
-        await storage.createTicket(t);
-      }
+      await Promise.all(
+        ticketData.map((t) => storage.createTicket(t))
+      );
       await storage.createMembership({ userId: demoUser.id, tier: "plus" });
       await storage.addFunds(demoUser.id, 45.5);
       res.json({ message: "Seeded successfully", profiles: seedProfiles.length, sponsors: seedSponsors.length, perks: seedPerks.length, users: 1, tickets: ticketData.length });
@@ -2233,7 +2274,7 @@ function setupCors(app2) {
       });
     }
     const origin = req.header("origin");
-    const isLocalhost = origin?.startsWith("http://localhost:") || origin?.startsWith("http://127.0.0.1:");
+    const isLocalhost = origin ? /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) : false;
     if (origin && (origins.has(origin) || isLocalhost)) {
       res.header("Access-Control-Allow-Origin", origin);
       res.header(
