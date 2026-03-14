@@ -1,5 +1,4 @@
-import { test, describe, afterEach } from 'node:test';
-import assert from 'node:assert';
+import { test, describe, afterEach, expect } from 'vitest';
 import { rateLimit } from './errors';
 
 describe('rateLimit', () => {
@@ -11,15 +10,15 @@ describe('rateLimit', () => {
 
   test('should allow requests within limit', () => {
     const key = 'test-key-1';
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
   });
 
   test('should block requests over limit', () => {
     const key = 'test-key-2';
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
-    assert.strictEqual(rateLimit(key, 2, 1000), false);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
+    expect(rateLimit(key, 2, 1000)).toBe(false);
   });
 
   test('should reset after windowMs', () => {
@@ -28,31 +27,31 @@ describe('rateLimit', () => {
     Date.now = () => currentTime;
 
     // Use up limit
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
-    assert.strictEqual(rateLimit(key, 2, 1000), false);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
+    expect(rateLimit(key, 2, 1000)).toBe(false);
 
     // Advance time past windowMs
     currentTime += 1001;
 
     // Should allow again
-    assert.strictEqual(rateLimit(key, 2, 1000), true);
+    expect(rateLimit(key, 2, 1000)).toBe(true);
   });
 
   test('should handle different keys independently', () => {
-    assert.strictEqual(rateLimit('key-A', 1, 1000), true);
-    assert.strictEqual(rateLimit('key-B', 1, 1000), true);
+    expect(rateLimit('key-A', 1, 1000)).toBe(true);
+    expect(rateLimit('key-B', 1, 1000)).toBe(true);
 
-    assert.strictEqual(rateLimit('key-A', 1, 1000), false);
-    assert.strictEqual(rateLimit('key-B', 1, 1000), false);
+    expect(rateLimit('key-A', 1, 1000)).toBe(false);
+    expect(rateLimit('key-B', 1, 1000)).toBe(false);
   });
 
   test('should fallback to default values', () => {
       const key = 'test-key-4';
       // default is maxRequests = 10
       for (let i=0; i<10; i++) {
-          assert.strictEqual(rateLimit(key), true);
+          expect(rateLimit(key)).toBe(true);
       }
-      assert.strictEqual(rateLimit(key), false);
+      expect(rateLimit(key)).toBe(false);
   });
 });
