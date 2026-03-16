@@ -1,5 +1,4 @@
-import { test, describe, afterEach } from 'node:test';
-import assert from 'node:assert';
+import { test, describe, afterEach, assert } from 'vitest';
 import { rateLimit } from './errors';
 
 describe('rateLimit', () => {
