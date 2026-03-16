@@ -1,0 +1,3 @@
+## 2024-05-18 - Database Seeding Bottleneck
+**Learning:** Sequential `for...of` loops with inner `await` statements (N+1 queries) in the `/api/seed` logic were severely bottlenecking the application startup and seeding process, as independent database insertions were artificially forced to execute sequentially.
+**Action:** Always leverage `Promise.all()` with `.map()` for independent database inserts during batch operations or seeding scripts to parallelize I/O-bound tasks and reduce total execution latency.
