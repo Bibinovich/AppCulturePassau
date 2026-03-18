@@ -1077,15 +1077,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { name: "Ravi Patel", slug: "ravi-patel", entityType: "artist", description: "Stand-up comedian known for hilarious cross-cultural comedy about the immigrant experience.", category: "Comedian", city: "Auckland", country: "New Zealand", bio: "Netflix special 'Between Two Cultures' streamed in 12 countries.", socialLinks: { instagram: "https://instagram.com/ravipatel", youtube: "https://youtube.com/ravipatel", twitter: "https://twitter.com/ravipatel" }, images: [], tags: ["comedy", "stand-up", "indian"], followersCount: 12000, rating: 4.7, isVerified: true },
       ];
 
-      const createdProfiles = [];
-      for (const p of seedProfiles) {
-        const created = await storage.createProfile(p as any);
-        createdProfiles.push(created);
-      }
+      // Using Promise.all for parallel insertion to speed up seeding and prevent N+1 bottleneck
+      const createdProfiles = await Promise.all(
+        seedProfiles.map(p => storage.createProfile(p as any))
+      );
 
-      for (const cp of createdProfiles) {
-        await generateCpid(cp.id, cp.entityType);
-      }
+      await Promise.all(
+        createdProfiles.map(cp => generateCpid(cp.id, cp.entityType))
+      );
 
       // Seed sponsors
       const seedSponsors = [
@@ -1095,15 +1094,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { name: "Auckland Foundation", description: "Community trust supporting cultural initiatives and events in Auckland.", logoUrl: "", websiteUrl: "https://aucklandfoundation.org.nz", sponsorType: "local", city: "Auckland", country: "New Zealand", socialLinks: { facebook: "https://facebook.com/aucklandfoundation" }, contactEmail: "grants@aucklandfoundation.org.nz" },
       ];
 
-      const createdSponsors = [];
-      for (const s of seedSponsors) {
-        const created = await storage.createSponsor(s as any);
-        createdSponsors.push(created);
-      }
+      // Using Promise.all for parallel insertion to speed up seeding and prevent N+1 bottleneck
+      const createdSponsors = await Promise.all(
+        seedSponsors.map(s => storage.createSponsor(s as any))
+      );
 
-      for (const cs of createdSponsors) {
-        await generateCpid(cs.id, "sponsor");
-      }
+      await Promise.all(
+        createdSponsors.map(cs => generateCpid(cs.id, "sponsor"))
+      );
 
       // Seed perks
       const seedPerks = [
@@ -1116,9 +1114,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { title: "$5 Wallet Cashback", description: "Get $5 credited to your CulturePass Wallet on your next ticket purchase over $30.", perkType: "cashback", discountFixedCents: 500, providerType: "platform", providerName: "CulturePass", category: "wallet", startDate: new Date(), endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), usageLimit: 1000, perUserLimit: 1 },
       ];
 
-      for (const pk of seedPerks) {
-        await storage.createPerk(pk as any);
-      }
+      // Using Promise.all for parallel insertion to speed up seeding and prevent N+1 bottleneck
+      await Promise.all(seedPerks.map(pk => storage.createPerk(pk as any)));
 
       // Seed a demo user
       const demoPassword = process.env.DEMO_USER_PASSWORD;
@@ -1165,9 +1162,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { userId: demoUser.id, title: "New Perk Available", message: "Get 20% off your first event ticket purchase.", type: "perk" },
         { userId: demoUser.id, title: "Community Update", message: "Indian Community Australia posted a new event.", type: "community" },
       ];
-      for (const n of notifData) {
-        await storage.createNotification(n as any);
-      }
+      // Using Promise.all for parallel insertion to speed up seeding and prevent N+1 bottleneck
+      await Promise.all(notifData.map(n => storage.createNotification(n as any)));
 
       // Seed sample tickets for demo user
       const ticketData = [
@@ -1176,9 +1172,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { userId: demoUser.id, eventId: "evt-003", eventTitle: "Bollywood Night Live", eventDate: "2026-03-15", eventTime: "8:00 PM", eventVenue: "Darling Harbour Theatre", tierName: "Premium", quantity: 3, totalPrice: 225.00, currency: "AUD", status: "confirmed", imageColor: "#9B59B6" },
         { userId: demoUser.id, eventId: "evt-004", eventTitle: "Cultural Food Festival", eventDate: "2026-04-10", eventTime: "11:00 AM", eventVenue: "Centennial Park", tierName: "General", quantity: 2, totalPrice: 30.00, currency: "AUD", status: "confirmed", imageColor: "#2ECC71" },
       ];
-      for (const t of ticketData) {
-        await storage.createTicket(t as any);
-      }
+      // Using Promise.all for parallel insertion to speed up seeding and prevent N+1 bottleneck
+      await Promise.all(ticketData.map(t => storage.createTicket(t as any)));
 
       // Seed membership for demo user
       await storage.createMembership({ userId: demoUser.id, tier: "plus" } as any);

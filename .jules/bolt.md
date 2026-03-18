@@ -1,0 +1,3 @@
+## 2024-03-18 - Seed Endpoint Parallelization
+**Learning:** The database seeding logic in `server/routes.ts` (`/api/seed`) contained multiple sequential `for` loops making DB calls (e.g., creating profiles, sponsors, tickets). This acts as a significant N+1 bottleneck during initial application setup or database refreshes, increasing total execution time proportional to the number of seeded items.
+**Action:** When working with batch data operations (like seeding), explicitly check for `for` loops containing `await`. Replace them with `Promise.all(data.map(...))` to parallelize I/O-bound database calls and minimize latency.
