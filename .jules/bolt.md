@@ -1,0 +1,3 @@
+## 2024-03-19 - React Search Component Input Lag
+**Learning:** Performing multiple chained operations (like filtering arrays, mapping objects, and especially creating multiple `toLowerCase()` strings) directly inside a `useMemo` that depends on a high-frequency state variable (like a search `query` updated on every keystroke) causes severe input lag in React components.
+**Action:** Extract the data transformation steps (filtering, mapping, object formatting, and string lowercasing) into a separate `useMemo` that only depends on the base dataset or static filters. The search query-dependent `useMemo` should ONLY iterate over this pre-processed dataset using simple `.includes()` checks.
