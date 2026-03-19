@@ -321,14 +321,30 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
           style={[styles.heroOverlay, { paddingTop: topInset }]}
         >
           <View style={styles.heroNav}>
-            <Pressable style={styles.navButton} onPress={() => router.back()}>
+            <Pressable
+              style={styles.navButton}
+              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
               <Ionicons name="arrow-back" size={22} color="#FFF" />
             </Pressable>
             <View style={styles.heroActions}>
-              <Pressable style={styles.navButton} onPress={handleShare}>
+              <Pressable
+                style={styles.navButton}
+                onPress={handleShare}
+                accessibilityRole="button"
+                accessibilityLabel="Share event"
+              >
                 <Ionicons name="share-outline" size={22} color="#FFF" />
               </Pressable>
-              <Pressable style={styles.navButton} onPress={handleSave}>
+              <Pressable
+                style={styles.navButton}
+                onPress={handleSave}
+                accessibilityRole="button"
+                accessibilityLabel={saved ? "Remove from saved events" : "Save event"}
+                accessibilityState={{ selected: saved }}
+              >
                 <Ionicons
                   name={saved ? 'bookmark' : 'bookmark-outline'}
                   size={22}
