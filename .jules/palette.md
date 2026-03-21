@@ -1,0 +1,3 @@
+## 2026-03-21 - Enhanced Accessibility in FilterChip
+**Learning:** For highly interactive custom chips built with React Native's `Pressable`, it is critical to explicitly provide `accessibilityRole="button"` and a contextual `accessibilityLabel` that combines all readable text (like labels and counts). Furthermore, maintaining `accessibilityState={{ selected: isActive }}` ensures screen readers correctly announce the toggle state of the chip.
+**Action:** Next time creating a custom toggle chip, explicitly set the button role, provide a comprehensive label combining all internal text elements, and ensure the active/selected state is communicated to assistive technologies.
