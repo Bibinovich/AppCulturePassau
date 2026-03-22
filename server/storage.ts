@@ -504,10 +504,11 @@ export class DatabaseStorage {
   }
 
   async getMemberCount(): Promise<number> {
-    const result = await db.select().from(memberships).where(
+    // Optimization: Use SQL COUNT(*) aggregation instead of loading all rows into application memory
+    const [result] = await db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(memberships).where(
       and(eq(memberships.status, "active"), sql`${memberships.tier} = 'plus'`)
     );
-    return result.length;
+    return result.count;
   }
 
   // === Notifications ===
@@ -516,10 +517,11 @@ export class DatabaseStorage {
   }
 
   async getUnreadCount(userId: string): Promise<number> {
-    const result = await db.select().from(notifications).where(
+    // Optimization: Use SQL COUNT(*) aggregation instead of loading all rows into application memory
+    const [result] = await db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(notifications).where(
       and(eq(notifications.userId, userId), eq(notifications.isRead, false))
     );
-    return result.length;
+    return result.count;
   }
 
   async createNotification(data: InsertNotification): Promise<Notification> {
@@ -618,10 +620,11 @@ export class DatabaseStorage {
   }
 
   async getTicketCount(userId: string): Promise<number> {
-    const result = await db.select().from(tickets).where(
+    // Optimization: Use SQL COUNT(*) aggregation instead of loading all rows into application memory
+    const [result] = await db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(tickets).where(
       and(eq(tickets.userId, userId), eq(tickets.status, "confirmed"))
     );
-    return result.length;
+    return result.count;
   }
 
   async backfillQRCodes(): Promise<number> {
