@@ -980,17 +980,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // === Dashboard ===
   app.post("/api/dashboard/login", async (req: Request, res: Response) => {
     const { username, password } = req.body;
-    const adminPassword = process.env.ADMIN_USER_PASSWORD;
+    const envAdminPassword = process.env.ADMIN_USER_PASSWORD;
 
-    if (!adminPassword) {
+    if (!envAdminPassword) {
       console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
       return res.status(500).json({ success: false, error: "Server configuration error" });
     }
 
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
-
-    // Fallback for hardcoded admin login
-    if (username === "admin" && password === adminPassword) {
+    // Check environment variable for the default "admin" user
+    if (username === "admin" && password === envAdminPassword) {
       return res.json({ success: true });
     }
 

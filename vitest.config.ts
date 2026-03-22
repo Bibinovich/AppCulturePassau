@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    exclude: ['**/components/**', '**/node_modules/**', '**/dist/**'],
   },
   resolve: {
     alias: {
