@@ -1,0 +1,3 @@
+## 2024-05-18 - [Add React Native Accessibility Props to FilterChip]
+**Learning:** Expo React Native Web components require explicitly mapping React Native accessibility props (like `accessibilityRole` and `accessibilityState`) instead of raw DOM `aria-*` attributes. These correctly compile down into the expected HTML aria equivalents (`role="button"`, `aria-label`, `aria-selected`) when rendered on the web.
+**Action:** Always use React Native accessibility props (`accessibilityRole`, `accessibilityLabel`, `accessibilityState`) when improving interactive elements (like `Pressable` chips) in an Expo unified environment.
