@@ -609,6 +609,52 @@ export class DatabaseStorage {
     return t;
   }
 
+  async getDashboardStats() {
+    // Perform aggregated queries directly in the database to avoid fetching thousands of records into memory
+    const [ticketsAggr] = await db.select({
+      totalTickets: sql<number>`cast(count(*) as int)`,
+      confirmedTickets: sql<number>`cast(sum(case when ${tickets.status} = 'confirmed' then 1 else 0 end) as int)`,
+      scannedTickets: sql<number>`cast(sum(case when ${tickets.status} = 'used' then 1 else 0 end) as int)`,
+      cancelledTickets: sql<number>`cast(sum(case when ${tickets.status} = 'cancelled' then 1 else 0 end) as int)`,
+      totalRevenue: sql<number>`sum(coalesce(${tickets.totalPrice}, 0))`,
+      platformRevenue: sql<number>`sum(coalesce(${tickets.platformFee}, 0))`,
+      organizerRevenue: sql<number>`sum(coalesce(${tickets.organizerAmount}, 0))`
+    }).from(tickets);
+
+    const [usersAggr] = await db.select({
+      totalUsers: sql<number>`cast(count(*) as int)`
+    }).from(users);
+
+    const [perksAggr] = await db.select({
+      totalPerks: sql<number>`cast(count(*) as int)`
+    }).from(perks);
+
+    const eventBreakdownRaw = await db.select({
+      eventId: tickets.eventId,
+      eventTitle: tickets.eventTitle,
+      tickets: sql<number>`cast(sum(coalesce(${tickets.quantity}, 1)) as int)`,
+      revenue: sql<number>`sum(coalesce(${tickets.totalPrice}, 0))`,
+      scanned: sql<number>`cast(sum(case when ${tickets.status} = 'used' then coalesce(${tickets.quantity}, 1) else 0 end) as int)`,
+      organizerAmount: sql<number>`sum(coalesce(${tickets.organizerAmount}, 0))`
+    })
+    .from(tickets)
+    .groupBy(tickets.eventId, tickets.eventTitle)
+    .orderBy(desc(sql`sum(coalesce(${tickets.totalPrice}, 0))`));
+
+    return {
+      totalTickets: ticketsAggr.totalTickets || 0,
+      confirmedTickets: ticketsAggr.confirmedTickets || 0,
+      scannedTickets: ticketsAggr.scannedTickets || 0,
+      cancelledTickets: ticketsAggr.cancelledTickets || 0,
+      totalRevenue: Math.round((ticketsAggr.totalRevenue || 0) * 100) / 100,
+      platformRevenue: Math.round((ticketsAggr.platformRevenue || 0) * 100) / 100,
+      organizerRevenue: Math.round((ticketsAggr.organizerRevenue || 0) * 100) / 100,
+      totalUsers: usersAggr.totalUsers || 0,
+      totalPerks: perksAggr.totalPerks || 0,
+      eventBreakdown: eventBreakdownRaw
+    };
+  }
+
   async getAllTickets(): Promise<Ticket[]> {
     return db.select().from(tickets).orderBy(desc(tickets.createdAt));
   }
