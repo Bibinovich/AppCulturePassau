@@ -53,6 +53,14 @@ export class DatabaseStorage {
     return db.select().from(users).orderBy(users.createdAt);
   }
 
+  // ⚡ Bolt: Performance Optimization
+  // Use COUNT(*) aggregation at the database layer instead of loading all user records into memory.
+  // This drastically reduces network transfer, memory allocation, and CPU overhead.
+  async getTotalUserCount(): Promise<number> {
+    const result = await db.select({ count: sql`count(*)`.mapWith(Number) }).from(users);
+    return result[0].count;
+  }
+
   // Profiles CRUD
   async getProfile(id: string): Promise<Profile | undefined> {
     const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
@@ -376,6 +384,13 @@ export class DatabaseStorage {
 
   async getAllPerks(): Promise<Perk[]> {
     return db.select().from(perks).where(eq(perks.status, "active")).orderBy(desc(perks.createdAt));
+  }
+
+  // ⚡ Bolt: Performance Optimization
+  // Similarly, delegate active perk counting to the database layer to avoid loading full perk objects.
+  async getTotalPerkCount(): Promise<number> {
+    const result = await db.select({ count: sql`count(*)`.mapWith(Number) }).from(perks).where(eq(perks.status, "active"));
+    return result[0].count;
   }
 
   async getPerksByCategory(category: string): Promise<Perk[]> {
