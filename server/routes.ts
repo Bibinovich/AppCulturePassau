@@ -879,9 +879,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/dashboard/stats", async (_req: Request, res: Response) => {
     try {
+      // ⚡ Bolt: Performance Optimization
+      // Replaced loading entire user and perk tables into memory with DB-level counting
+      // e.g. `storage.getTotalUserCount()` instead of `storage.getAllUsers().length`.
+      // This prevents massive array allocations and scales significantly better.
       const allTickets = await storage.getAllTickets();
-      const allUsers = await storage.getAllUsers();
-      const allPerks = await storage.getAllPerks();
+      const totalUsers = await storage.getTotalUserCount();
+      const totalPerks = await storage.getTotalPerkCount();
 
       let totalRevenue = 0;
       let platformRevenue = 0;
@@ -900,8 +904,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalRevenue: Math.round(totalRevenue * 100) / 100,
         platformRevenue: Math.round(platformRevenue * 100) / 100,
         organizerRevenue: Math.round(organizerRevenue * 100) / 100,
-        totalUsers: allUsers.length,
-        totalPerks: allPerks.length,
+        totalUsers,
+        totalPerks,
         eventBreakdown,
       });
     } catch (e: any) {
@@ -986,8 +990,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
       return res.status(500).json({ success: false, error: "Server configuration error" });
     }
-
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
 
     // Fallback for hardcoded admin login
     if (username === "admin" && password === adminPassword) {
