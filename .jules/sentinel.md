@@ -1,0 +1,4 @@
+## 2026-03-26 - Hardcoded Password Fallback in Login Logic
+**Vulnerability:** Found a hardcoded password fallback ('admin123') in the admin login endpoint (`/api/dashboard/login`) within `server/routes.ts`. This allowed bypassing authentication if the `ADMIN_USER_PASSWORD` environment variable was not set or deliberately bypassed, acting as a backdoor.
+**Learning:** Security-critical environment variables must be strictly enforced. Fallbacks to hardcoded secrets (e.g., `process.env.SECRET || 'default'`) negate the purpose of environment variables and create high-severity vulnerabilities, especially in authentication paths.
+**Prevention:** Never use logical OR (`||`) with a hardcoded string when loading sensitive environment variables. Validate the presence of the environment variable at startup or at the point of use, and fail securely (e.g., throw an error or deny access) if it is missing.
