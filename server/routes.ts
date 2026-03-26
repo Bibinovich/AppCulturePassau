@@ -879,9 +879,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/dashboard/stats", async (_req: Request, res: Response) => {
     try {
-      const allTickets = await storage.getAllTickets();
-      const allUsers = await storage.getAllUsers();
-      const allPerks = await storage.getAllPerks();
+      // ⚡ Bolt: Fetch independent data concurrently to prevent async waterfalls and improve response time
+      const [allTickets, allUsers, allPerks] = await Promise.all([
+        storage.getAllTickets(),
+        storage.getAllUsers(),
+        storage.getAllPerks()
+      ]);
 
       let totalRevenue = 0;
       let platformRevenue = 0;
