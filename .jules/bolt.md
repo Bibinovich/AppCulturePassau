@@ -1,0 +1,3 @@
+## 2025-05-20 - Prevent Async Waterfalls in Dashboard Aggregation Routes
+**Learning:** High-traffic dashboard routes like `/api/dashboard/stats` perform multiple independent storage queries (e.g., getting tickets, users, perks). Running these sequentially (`await a(); await b(); await c();`) creates an unnecessary async waterfall, significantly increasing overall request latency.
+**Action:** Always use `Promise.all([a(), b(), c()])` to execute independent database aggregations and fetching concurrently when building or optimizing backend endpoints that aggregate multiple independent data sources.
