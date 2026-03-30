@@ -1,0 +1,3 @@
+## 2024-03-30 - Accessible Interactive Filter Chips
+**Learning:** When building custom interactive UI elements like filter chips using `Pressable` in React Native, it is critical to explicitly provide `accessibilityRole="button"`, `accessibilityState={{ selected: boolean }}`, and an informative `accessibilityLabel` (especially combining text and badge counts) so screen readers can correctly announce their purpose and active status.
+**Action:** Always include these accessibility attributes on interactive components that manage state or group information (like badges) that might not be read sequentially or clearly by default.
