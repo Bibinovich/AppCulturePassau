@@ -1,0 +1,4 @@
+## 2025-05-15 - Hardcoded Admin Password Fallback
+**Vulnerability:** A hardcoded admin password `admin123` was used as a fallback if the `ADMIN_USER_PASSWORD` environment variable wasn't set, exposing the system to unauthorized access and leaking credentials in source control.
+**Learning:** Hardcoded secrets and passwords in authentication logic endpoints, especially as fallback values, violate secure coding principles and present a critical security vulnerability. Even in development environments, fallback values shouldn't be hardcoded into production code logic paths.
+**Prevention:** Always rely strictly on environment variables for sensitive credentials. If a required credential environment variable is missing, fail securely by returning a 500 error and logging the configuration error instead of providing a hardcoded bypass.
