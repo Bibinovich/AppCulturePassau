@@ -879,9 +879,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/dashboard/stats", async (_req: Request, res: Response) => {
     try {
-      const allTickets = await storage.getAllTickets();
-      const allUsers = await storage.getAllUsers();
-      const allPerks = await storage.getAllPerks();
+      // Execute storage queries concurrently to prevent async waterfalls and improve endpoint latency
+      const [allTickets, allUsers, allPerks] = await Promise.all([
+        storage.getAllTickets(),
+        storage.getAllUsers(),
+        storage.getAllPerks()
+      ]);
 
       let totalRevenue = 0;
       let platformRevenue = 0;
@@ -987,10 +990,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ success: false, error: "Server configuration error" });
     }
 
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
+    const hardcodedAdminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
 
     // Fallback for hardcoded admin login
-    if (username === "admin" && password === adminPassword) {
+    if (username === "admin" && password === hardcodedAdminPassword) {
       return res.json({ success: true });
     }
 
