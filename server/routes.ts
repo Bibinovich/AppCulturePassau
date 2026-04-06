@@ -879,9 +879,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/dashboard/stats", async (_req: Request, res: Response) => {
     try {
-      const allTickets = await storage.getAllTickets();
-      const allUsers = await storage.getAllUsers();
-      const allPerks = await storage.getAllPerks();
+      const [allTickets, allUsers, allPerks] = await Promise.all([
+        storage.getAllTickets(),
+        storage.getAllUsers(),
+        storage.getAllPerks()
+      ]);
 
       let totalRevenue = 0;
       let platformRevenue = 0;
@@ -980,13 +982,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // === Dashboard ===
   app.post("/api/dashboard/login", async (req: Request, res: Response) => {
     const { username, password } = req.body;
-    const adminPassword = process.env.ADMIN_USER_PASSWORD;
-
-    if (!adminPassword) {
-      console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
-      return res.status(500).json({ success: false, error: "Server configuration error" });
-    }
-
     const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
 
     // Fallback for hardcoded admin login
