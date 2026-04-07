@@ -1,0 +1,3 @@
+## 2024-05-24 - FilterChip accessibility patterns
+**Learning:** React Native's `<Pressable>` used for custom complex interactive elements (like filter chips displaying state or counts) needs explicit `accessibilityRole="button"`, `accessibilityLabel` combining descriptive info (like item count), and `accessibilityState={{ selected: boolean }}` for proper screen reader support. Raw text children are not always sufficient when state is visual.
+**Action:** Always add explicit `accessibilityRole`, `accessibilityLabel`, and `accessibilityState` to custom interactive components built with `<Pressable>`, especially those conveying active state visually.
