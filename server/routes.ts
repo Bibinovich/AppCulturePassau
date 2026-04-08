@@ -982,15 +982,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const { username, password } = req.body;
     const adminPassword = process.env.ADMIN_USER_PASSWORD;
 
-    if (!adminPassword) {
-      console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
-      return res.status(500).json({ success: false, error: "Server configuration error" });
-    }
-
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
-
-    // Fallback for hardcoded admin login
-    if (username === "admin" && password === adminPassword) {
+    // Fallback for admin login using environment variable
+    if (adminPassword && username === "admin" && password === adminPassword) {
       return res.json({ success: true });
     }
 
@@ -1007,22 +1000,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } else {
       res.status(401).json({ success: false, error: "Invalid credentials" });
     }
-
-    // Fallback to checking DB users
-    try {
-      const dbUser = await storage.getUserByUsername(username);
-      if (dbUser && dbUser.password) {
-        const bcrypt = await import("bcryptjs");
-        const isValid = await bcrypt.compare(password, dbUser.password);
-        if (isValid) {
-          return res.json({ success: true });
-        }
-      }
-    } catch (e) {
-      console.error("Login fallback error:", e);
-    }
-
-    res.status(401).json({ success: false, error: "Invalid credentials" });
   });
 
   // === CulturePass ID (CPID) ===
