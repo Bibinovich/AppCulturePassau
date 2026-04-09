@@ -97,10 +97,22 @@ function FeaturedEventCard({ event }: { event: SampleEvent }) {
               <Text style={styles.featuredBadgeText}>Featured</Text>
             </View>
             <View style={styles.featuredActions}>
-              <Pressable onPress={handleShare} hitSlop={8} style={styles.featuredActionBtn}>
+              <Pressable
+                onPress={handleShare}
+                hitSlop={8}
+                style={styles.featuredActionBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Share event"
+              >
                 <Ionicons name="share-outline" size={18} color="#FFF" />
               </Pressable>
-              <Pressable onPress={handleSave} hitSlop={8} style={styles.featuredActionBtn}>
+              <Pressable
+                onPress={handleSave}
+                hitSlop={8}
+                style={styles.featuredActionBtn}
+                accessibilityRole="button"
+                accessibilityLabel={saved ? "Remove from saved events" : "Save event"}
+              >
                 <Ionicons
                   name={saved ? 'bookmark' : 'bookmark-outline'}
                   size={18}
@@ -217,6 +229,8 @@ export default function HomeScreen() {
             style={styles.iconButton}
             hitSlop={8}
             onPress={() => router.push('/search')}
+            accessibilityRole="button"
+            accessibilityLabel="Search events"
           >
             <Ionicons name="search" size={22} color={Colors.text} />
           </Pressable>
@@ -224,6 +238,8 @@ export default function HomeScreen() {
             style={styles.iconButton}
             hitSlop={8}
             onPress={() => router.push('/saved')}
+            accessibilityRole="button"
+            accessibilityLabel="View saved events"
           >
             <Ionicons name="bookmark" size={22} color={Colors.text} />
           </Pressable>
@@ -231,6 +247,8 @@ export default function HomeScreen() {
             style={styles.iconButton}
             hitSlop={8}
             onPress={() => router.push('/notifications')}
+            accessibilityRole="button"
+            accessibilityLabel="View notifications"
           >
             <Ionicons name="notifications" size={22} color={Colors.text} />
             <View style={styles.notifDot} />
@@ -496,7 +514,7 @@ export default function HomeScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.exploreCtaTitle}>Explore All Events</Text>
-              <Text style={styles.exploreCtaSub}>Discover what's happening near you</Text>
+              <Text style={styles.exploreCtaSub}>Discover what&apos;s happening near you</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.textTertiary} />
           </Pressable>
