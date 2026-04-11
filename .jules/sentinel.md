@@ -1,0 +1,4 @@
+## 2025-02-21 - [Hardcoded Admin Fallback Removed]
+**Vulnerability:** A hardcoded `admin` user with a fallback password of `admin123` was declared and evaluated in `server/routes.ts` `/api/dashboard/login`. Furthermore, the `isValid` logic lacked `return` statements, leading to potential Double-Response crash or unintended logic execution if another login attempt check existed.
+**Learning:** Hardcoded fallbacks are a common development artifact that expose production environments if left unresolved. Additionally, missing `return` statements in route handlers can cause server crashes via `ERR_HTTP_HEADERS_SENT` and unintended bypasses.
+**Prevention:** Remove hardcoded credentials entirely. Rely exclusively on secure hashing (`bcrypt`) via database user lookup. Always use `return res.json(...)` or `return res.status(...)` to exit explicitly upon successfully resolving a request path.
