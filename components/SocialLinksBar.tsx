@@ -9,15 +9,15 @@ interface SocialLinksBarProps {
   style?: ViewStyle;
 }
 
-const SOCIAL_PLATFORMS: { key: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { key: "instagram", icon: "logo-instagram", color: "#E1306C" },
-  { key: "facebook", icon: "logo-facebook", color: "#1877F2" },
-  { key: "twitter", icon: "logo-twitter", color: "#1DA1F2" },
-  { key: "youtube", icon: "logo-youtube", color: "#FF0000" },
-  { key: "tiktok", icon: "logo-tiktok", color: "#000000" },
-  { key: "linkedin", icon: "logo-linkedin", color: "#0A66C2" },
-  { key: "spotify", icon: "musical-notes", color: "#1DB954" },
-  { key: "soundcloud", icon: "cloud", color: "#FF5500" },
+const SOCIAL_PLATFORMS: { key: string; icon: keyof typeof Ionicons.glyphMap; color: string; label: string }[] = [
+  { key: "instagram", icon: "logo-instagram", color: "#E1306C", label: "Instagram" },
+  { key: "facebook", icon: "logo-facebook", color: "#1877F2", label: "Facebook" },
+  { key: "twitter", icon: "logo-twitter", color: "#1DA1F2", label: "Twitter" },
+  { key: "youtube", icon: "logo-youtube", color: "#FF0000", label: "YouTube" },
+  { key: "tiktok", icon: "logo-tiktok", color: "#000000", label: "TikTok" },
+  { key: "linkedin", icon: "logo-linkedin", color: "#0A66C2", label: "LinkedIn" },
+  { key: "spotify", icon: "musical-notes", color: "#1DB954", label: "Spotify" },
+  { key: "soundcloud", icon: "cloud", color: "#FF5500", label: "SoundCloud" },
 ];
 
 export default function SocialLinksBar({ socialLinks, website, style }: SocialLinksBarProps) {
@@ -35,6 +35,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
             const url = links[platform.key];
             if (url) Linking.openURL(url.startsWith("http") ? url : `https://${url}`);
           }}
+          accessibilityRole="link"
+          accessibilityLabel={`Visit our ${platform.label} page`}
           style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name={platform.icon} size={22} color={platform.color} />
@@ -43,6 +45,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
       {website && (
         <Pressable
           onPress={() => Linking.openURL(website.startsWith("http") ? website : `https://${website}`)}
+          accessibilityRole="link"
+          accessibilityLabel="Visit our website"
           style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="globe-outline" size={22} color={Colors.secondary} />
