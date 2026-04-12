@@ -1,0 +1,4 @@
+## 2026-04-12 - Hardcoded Admin Fallback Removal
+**Vulnerability:** A hardcoded admin authentication fallback existed in the dashboard login endpoint that allowed an attacker to log in using the username 'admin' and password 'admin123' if the `ADMIN_USER_PASSWORD` environment variable was unset.
+**Learning:** The fallback overrode the proper database-backed authentication and exposed the application to a critical backdoor, largely caused by attempting to handle missing server configuration natively within the login route.
+**Prevention:** Rely strictly on database-backed authentication. If environment-based fallback credentials are required for seeding or bootstrapping, they should be strictly confined to database seeding scripts and never included directly in authentication route handlers.
