@@ -629,26 +629,39 @@ export class DatabaseStorage {
       sql`${tickets.qrCode} IS NULL AND ${tickets.ticketCode} IS NOT NULL`
     );
     let count = 0;
-    for (const ticket of ticketsWithoutQR) {
-      try {
-        const qrDataUrl = await QRCode.toDataURL(ticket.ticketCode!, {
-          width: 300, margin: 2,
-          color: { dark: '#000000', light: '#FFFFFF' },
-          errorCorrectionLevel: 'M',
-        });
-        const totalPrice = ticket.totalPrice ? Number(ticket.totalPrice) : 0;
-        const platformFee = Math.round(totalPrice * 0.05 * 100) / 100;
-        const stripeFee = Math.round((totalPrice * 0.029 + 0.30) * 100) / 100;
-        const organizerAmount = Math.round((totalPrice - platformFee - stripeFee) * 100) / 100;
-        await db.update(tickets).set({
-          qrCode: qrDataUrl,
-          platformFee: totalPrice > 0 ? platformFee : 0,
-          stripeFee: totalPrice > 0 ? stripeFee : 0,
-          organizerAmount: totalPrice > 0 ? organizerAmount : 0,
-        }).where(eq(tickets.id, ticket.id));
-        count++;
-      } catch {}
+
+    // Process in batches of 20 to prevent connection pool exhaustion while maximizing throughput
+    const BATCH_SIZE = 20;
+    for (let i = 0; i < ticketsWithoutQR.length; i += BATCH_SIZE) {
+      const batch = ticketsWithoutQR.slice(i, i + BATCH_SIZE);
+
+      const results = await Promise.all(batch.map(async (ticket) => {
+        try {
+          const qrDataUrl = await QRCode.toDataURL(ticket.ticketCode!, {
+            width: 300, margin: 2,
+            color: { dark: '#000000', light: '#FFFFFF' },
+            errorCorrectionLevel: 'M',
+          });
+          const totalPrice = ticket.totalPrice ? Number(ticket.totalPrice) : 0;
+          const platformFee = Math.round(totalPrice * 0.05 * 100) / 100;
+          const stripeFee = Math.round((totalPrice * 0.029 + 0.30) * 100) / 100;
+          const organizerAmount = Math.round((totalPrice - platformFee - stripeFee) * 100) / 100;
+
+          await db.update(tickets).set({
+            qrCode: qrDataUrl,
+            platformFee: totalPrice > 0 ? platformFee : 0,
+            stripeFee: totalPrice > 0 ? stripeFee : 0,
+            organizerAmount: totalPrice > 0 ? organizerAmount : 0,
+          }).where(eq(tickets.id, ticket.id));
+          return true;
+        } catch {
+          return false;
+        }
+      }));
+
+      count += results.filter(success => success).length;
     }
+
     return count;
   }
 }
