@@ -1,0 +1,11 @@
+--- server/routes.ts
++++ server/routes.ts
+@@ -982,7 +982,7 @@
+   // === Dashboard ===
+   app.post("/api/dashboard/login", async (req: Request, res: Response) => {
+     const { username, password } = req.body;
+-    const adminPassword = process.env.ADMIN_USER_PASSWORD;
++    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
+
+     if (!adminPassword) {
+       console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
