@@ -1,0 +1,4 @@
+## 2026-04-17 - Hardcoded Admin Login Bypass & Fallback Authentication Logic
+**Vulnerability:** A hardcoded admin login fallback (`adminPassword || "admin123"`) was duplicating environment variable logic. Additionally, the fallback to check DB users (where it re-imported bcrypt and re-queried the database) existed below the main DB query and bcrypt check, causing both security bypass risks and potential `ERR_HTTP_HEADERS_SENT` crashes due to missing early returns.
+**Learning:** Legacy debug or fallback authentication methods that duplicate primary logic and omit early `return` statements can create dual vulnerabilities: hardcoded bypasses and server instability/crashes when responses leak into sub-blocks.
+**Prevention:** Always enforce a single, robust authentication flow (fetching the user once, comparing the hash once). Remove legacy or test fallbacks before production, and always explicitly `return res.json(...)` to avoid execution bleed.
