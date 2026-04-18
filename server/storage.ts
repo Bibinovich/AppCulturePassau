@@ -24,12 +24,12 @@ import {
 
 export class DatabaseStorage {
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+    const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
     return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await db.select().from(users).where(eq(users.username, username)).limit(1);
     return user;
   }
 
@@ -55,12 +55,12 @@ export class DatabaseStorage {
 
   // Profiles CRUD
   async getProfile(id: string): Promise<Profile | undefined> {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
     return profile;
   }
 
   async getProfileBySlug(slug: string): Promise<Profile | undefined> {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.slug, slug));
+    const [profile] = await db.select().from(profiles).where(eq(profiles.slug, slug)).limit(1);
     return profile;
   }
 
@@ -91,7 +91,7 @@ export class DatabaseStorage {
   async follow(followerId: string, targetId: string, targetType: string): Promise<Follow> {
     const existing = await db.select().from(follows).where(
       and(eq(follows.followerId, followerId), eq(follows.targetId, targetId))
-    );
+    ).limit(1);
     if (existing.length > 0) return existing[0];
 
     const [follow] = await db.insert(follows).values({ followerId, targetId, targetType }).returning();
@@ -107,7 +107,7 @@ export class DatabaseStorage {
   async unfollow(followerId: string, targetId: string): Promise<boolean> {
     const existing = await db.select().from(follows).where(
       and(eq(follows.followerId, followerId), eq(follows.targetId, targetId))
-    );
+    ).limit(1);
     if (existing.length === 0) return false;
 
     await db.delete(follows).where(and(eq(follows.followerId, followerId), eq(follows.targetId, targetId)));
@@ -132,7 +132,7 @@ export class DatabaseStorage {
   async isFollowing(followerId: string, targetId: string): Promise<boolean> {
     const result = await db.select().from(follows).where(
       and(eq(follows.followerId, followerId), eq(follows.targetId, targetId))
-    );
+    ).limit(1);
     return result.length > 0;
   }
 
@@ -140,7 +140,7 @@ export class DatabaseStorage {
   async likeEntity(userId: string, targetId: string, targetType: string): Promise<Like> {
     const existing = await db.select().from(likes).where(
       and(eq(likes.userId, userId), eq(likes.targetId, targetId))
-    );
+    ).limit(1);
     if (existing.length > 0) return existing[0];
 
     const [like] = await db.insert(likes).values({ userId, targetId, targetType }).returning();
@@ -155,7 +155,7 @@ export class DatabaseStorage {
   async unlikeEntity(userId: string, targetId: string): Promise<boolean> {
     const existing = await db.select().from(likes).where(
       and(eq(likes.userId, userId), eq(likes.targetId, targetId))
-    );
+    ).limit(1);
     if (existing.length === 0) return false;
 
     await db.delete(likes).where(and(eq(likes.userId, userId), eq(likes.targetId, targetId)));
@@ -171,7 +171,7 @@ export class DatabaseStorage {
   async isLiked(userId: string, targetId: string): Promise<boolean> {
     const result = await db.select().from(likes).where(
       and(eq(likes.userId, userId), eq(likes.targetId, targetId))
-    );
+    ).limit(1);
     return result.length > 0;
   }
 
@@ -232,12 +232,12 @@ export class DatabaseStorage {
 
   // Wallet
   async getWallet(userId: string): Promise<Wallet | undefined> {
-    const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));
+    const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1);
     return wallet;
   }
 
   async addFunds(userId: string, amount: number): Promise<Wallet> {
-    let [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));
+    let [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1);
     if (!wallet) {
       [wallet] = await db.insert(wallets).values({ userId, balance: String(amount) }).returning();
     } else {
@@ -253,7 +253,7 @@ export class DatabaseStorage {
   }
 
   async deductFunds(userId: string, amount: number, description: string): Promise<Wallet | null> {
-    const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));
+    const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId)).limit(1);
     if (!wallet || Number(wallet.balance || 0) < amount) return null;
 
     const [updated] = await db.update(wallets).set({
@@ -280,7 +280,7 @@ export class DatabaseStorage {
 
   // === Sponsors ===
   async getSponsor(id: string): Promise<Sponsor | undefined> {
-    const [s] = await db.select().from(sponsors).where(eq(sponsors.id, id));
+    const [s] = await db.select().from(sponsors).where(eq(sponsors.id, id)).limit(1);
     return s;
   }
 
@@ -370,7 +370,7 @@ export class DatabaseStorage {
 
   // === Perks ===
   async getPerk(id: string): Promise<Perk | undefined> {
-    const [p] = await db.select().from(perks).where(eq(perks.id, id));
+    const [p] = await db.select().from(perks).where(eq(perks.id, id)).limit(1);
     return p;
   }
 
@@ -434,7 +434,7 @@ export class DatabaseStorage {
 
   // === Memberships ===
   async getMembership(userId: string): Promise<Membership | undefined> {
-    const [m] = await db.select().from(memberships).where(and(eq(memberships.userId, userId), eq(memberships.status, "active"))).orderBy(desc(memberships.createdAt));
+    const [m] = await db.select().from(memberships).where(and(eq(memberships.userId, userId), eq(memberships.status, "active"))).orderBy(desc(memberships.createdAt)).limit(1);
     return m;
   }
 
@@ -449,7 +449,7 @@ export class DatabaseStorage {
   }
 
   async getMembershipByStripeSubscription(subscriptionId: string): Promise<Membership | undefined> {
-    const [m] = await db.select().from(memberships).where(eq(memberships.stripeSubscriptionId, subscriptionId));
+    const [m] = await db.select().from(memberships).where(eq(memberships.stripeSubscriptionId, subscriptionId)).limit(1);
     return m;
   }
 
@@ -548,7 +548,7 @@ export class DatabaseStorage {
   }
 
   async getTicket(id: string): Promise<Ticket | undefined> {
-    const [t] = await db.select().from(tickets).where(eq(tickets.id, id));
+    const [t] = await db.select().from(tickets).where(eq(tickets.id, id)).limit(1);
     return t;
   }
 
@@ -596,7 +596,7 @@ export class DatabaseStorage {
   }
 
   async getTicketByCode(code: string): Promise<Ticket | undefined> {
-    const [t] = await db.select().from(tickets).where(eq(tickets.ticketCode, code));
+    const [t] = await db.select().from(tickets).where(eq(tickets.ticketCode, code)).limit(1);
     return t;
   }
 
