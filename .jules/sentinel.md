@@ -1,0 +1,4 @@
+## 2025-05-18 - Hardcoded Credentials & Missing Early Return in Express Route
+**Vulnerability:** A fallback for hardcoded admin login was present in `server/routes.ts` (`/api/dashboard/login`). Additionally, the route lacked an early return (`return res.json(...)`) after successful DB-based authentication, which allowed execution to fall through to another fallback check.
+**Learning:** Hardcoded credentials completely bypass database-based security and are an immediate critical risk. In Express.js route handlers, forgetting to `return` when sending a response (`res.json()`) can lead to unintended execution of fallback code and potentially `ERR_HTTP_HEADERS_SENT` crashes.
+**Prevention:** Never include hardcoded credentials in fallback logic. Always enforce proper early returns when concluding an Express request to prevent subsequent, potentially insecure code execution.
