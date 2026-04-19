@@ -1,0 +1,13 @@
+Starting project at /app
+React Compiler enabled
+Starting Metro Bundler
+
+The following packages should be updated for best compatibility with the installed expo version:
+  react-native@0.83.2 - expected version: 0.83.4
+  @types/react@19.1.17 - expected version: ~19.2.10
+Your project may not work correctly until you install the expected versions of the packages.
+Waiting on http://localhost:8081
+Logs for your project will appear below.
+Web node_modules/.pnpm/expo-router@55.0.12_@expo+log-box@55.0.10_@expo+metro-runtime@55.0.9_@types+react@19.1._626bb3727f57205130b0ef4637b52166/node_modules/expo-router/entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 2106ms node_modules/.pnpm/expo-router@55.0.12_@expo+log-box@55.0.10_@expo+metro-runtime@55.0.9_@types+react@19.1._626bb3727f57205130b0ef4637b52166/node_modules/expo-router/entry.js (1616 modules)
+ LOG  [web] Logs will appear in the browser console
