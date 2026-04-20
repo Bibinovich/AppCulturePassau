@@ -1,0 +1,4 @@
+## 2024-04-20 - Hardcoded Credentials and Fallback Auth Bypass
+**Vulnerability:** A hardcoded admin password fallback (`admin123`) was present in the `/api/dashboard/login` route, along with a secondary "fallback to checking DB users" block that caught exceptions but could bypass early returns, resulting in `ERR_HTTP_HEADERS_SENT` and potential auth bypasses.
+**Learning:** Hardcoded fallbacks are often left behind from early prototyping. Duplicate/fallback logic without proper early `return` statements in Express creates dangerous paths where execution continues unintentionally, exposing authentication endpoints to bypasses.
+**Prevention:** Remove fallback testing logic before production. Ensure every `res.json()` or `res.status().json()` call in Express that concludes a request path is prefixed with `return` when logic follows. Use single, robust DB-driven authentication flow rather than duplicate checking blocks.
