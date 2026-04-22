@@ -321,14 +321,29 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
           style={[styles.heroOverlay, { paddingTop: topInset }]}
         >
           <View style={styles.heroNav}>
-            <Pressable style={styles.navButton} onPress={() => router.back()}>
+            <Pressable
+              style={styles.navButton}
+              onPress={() => router.back()}
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+            >
               <Ionicons name="arrow-back" size={22} color="#FFF" />
             </Pressable>
             <View style={styles.heroActions}>
-              <Pressable style={styles.navButton} onPress={handleShare}>
+              <Pressable
+                style={styles.navButton}
+                onPress={handleShare}
+                accessibilityLabel="Share event"
+                accessibilityRole="button"
+              >
                 <Ionicons name="share-outline" size={22} color="#FFF" />
               </Pressable>
-              <Pressable style={styles.navButton} onPress={handleSave}>
+              <Pressable
+                style={styles.navButton}
+                onPress={handleSave}
+                accessibilityLabel={saved ? "Remove bookmark" : "Bookmark event"}
+                accessibilityRole="button"
+              >
                 <Ionicons
                   name={saved ? 'bookmark' : 'bookmark-outline'}
                   size={22}
@@ -598,7 +613,12 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
             <View style={modalStyles.handle} />
             <View style={modalStyles.header}>
               <Text style={modalStyles.headerTitle}>Select Tickets</Text>
-              <Pressable onPress={() => setTicketModalVisible(false)}>
+              <Pressable
+                onPress={() => setTicketModalVisible(false)}
+                accessibilityLabel="Close modal"
+                accessibilityRole="button"
+                hitSlop={8}
+              >
                 <Ionicons name="close-circle" size={28} color={Colors.textTertiary} />
               </Pressable>
             </View>
@@ -690,6 +710,8 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }
                       }}
+                      accessibilityLabel="Decrease quantity"
+                      accessibilityRole="button"
                     >
                       <Ionicons name="remove" size={20} color={quantity <= 1 ? Colors.textTertiary : Colors.primary} />
                     </Pressable>
@@ -702,6 +724,8 @@ function EventDetail({ event, topInset, bottomInset }: EventDetailProps) {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }
                       }}
+                      accessibilityLabel="Increase quantity"
+                      accessibilityRole="button"
                     >
                       <Ionicons name="add" size={20} color={quantity >= maxQty ? Colors.textTertiary : Colors.primary} />
                     </Pressable>
