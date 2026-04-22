@@ -1,0 +1,3 @@
+## 2024-05-17 - React Native Icon-Only Buttons
+**Learning:** In React Native Web (Expo), icon-only `<Pressable>` components frequently lack explicit accessible names and roles, causing screen readers to ignore them or announce them incorrectly. Even when wrapped around icons like `<Ionicons>`, they require explicit `accessibilityLabel` and `accessibilityRole="button"`.
+**Action:** Always add `accessibilityLabel` and `accessibilityRole="button"` to any `<Pressable>` or `<TouchableOpacity>` that solely contains an icon (like back, share, save, or modal close buttons) to ensure proper screen reader support.
