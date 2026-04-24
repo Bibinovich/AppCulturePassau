@@ -987,13 +987,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ success: false, error: "Server configuration error" });
     }
 
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
-
-    // Fallback for hardcoded admin login
-    if (username === "admin" && password === adminPassword) {
-      return res.json({ success: true });
-    }
-
     // Look up user in database
     const user = await storage.getUserByUsername(username);
     if (!user) {
@@ -1003,9 +996,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Verify password securely
     const isValid = await bcrypt.compare(password, user.password);
     if (isValid) {
-      res.json({ success: true, userId: user.id });
+      return res.json({ success: true, userId: user.id });
     } else {
-      res.status(401).json({ success: false, error: "Invalid credentials" });
+      return res.status(401).json({ success: false, error: "Invalid credentials" });
     }
 
     // Fallback to checking DB users
@@ -1022,7 +1015,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Login fallback error:", e);
     }
 
-    res.status(401).json({ success: false, error: "Invalid credentials" });
+    return res.status(401).json({ success: false, error: "Invalid credentials" });
   });
 
   // === CulturePass ID (CPID) ===
