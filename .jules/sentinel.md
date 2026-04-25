@@ -1,0 +1,4 @@
+## 2024-04-24 - Hardcoded Admin Password Fallback in API Routes
+**Vulnerability:** A hardcoded `admin123` password backdoor existed in the `/api/dashboard/login` route. It was also shadowed by a second redundant `try/catch` fallback block that duplicated database checks.
+**Learning:** These fallback blocks are often left behind from development or testing phases and bypass environment-variable enforced security and standard database verification logic. Missing `return` statements in the primary check block allowed execution to fall through to the insecure duplicate fallback block, causing unpredictable behavior and security gaps.
+**Prevention:** Always verify that routes use proper early returns when sending responses to avoid fallback execution. Rely strictly on environment variables and database records for credentials. Eliminate duplicate fallback logic.
