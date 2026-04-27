@@ -1,0 +1,5 @@
+## 2024-05-18 - Hardcoded Admin Credential Fallback
+
+**Vulnerability:** A fallback in `/api/dashboard/login` set `adminPassword` to `"admin123"` if the environment variable was unset, and then explicitly checked for `username === "admin" && password === adminPassword`. Additionally, it fell back to a secondary DB user check if the first failed, which could lead to multiple response attempts (headers sent errors) if early returns were missing.
+**Learning:** Developers might leave hardcoded "fallback" authentication paths during early testing or dev environments and forget to remove them. Relying entirely on environment variables without failing closed properly is dangerous. Also, in Express, missing early returns after sending a response can trigger unintended fallback execution paths.
+**Prevention:** Always verify that authentication routes fail closed when required environment variables are missing. Do not supply hardcoded fallback credentials. Always use early returns (`return res.json(...)`) after sending responses to prevent subsequent logic execution.
