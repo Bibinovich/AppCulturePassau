@@ -24,6 +24,8 @@ export function FilterChip({ item, isActive, onPress, size = 'medium' }: FilterC
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.count != null && item.count > 0 ? `${item.label}, ${item.count} items` : item.label}
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
