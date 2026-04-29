@@ -9,15 +9,15 @@ interface SocialLinksBarProps {
   style?: ViewStyle;
 }
 
-const SOCIAL_PLATFORMS: { key: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { key: "instagram", icon: "logo-instagram", color: "#E1306C" },
-  { key: "facebook", icon: "logo-facebook", color: "#1877F2" },
-  { key: "twitter", icon: "logo-twitter", color: "#1DA1F2" },
-  { key: "youtube", icon: "logo-youtube", color: "#FF0000" },
-  { key: "tiktok", icon: "logo-tiktok", color: "#000000" },
-  { key: "linkedin", icon: "logo-linkedin", color: "#0A66C2" },
-  { key: "spotify", icon: "musical-notes", color: "#1DB954" },
-  { key: "soundcloud", icon: "cloud", color: "#FF5500" },
+const SOCIAL_PLATFORMS: { key: string; name: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
+  { key: "instagram", name: "Instagram", icon: "logo-instagram", color: "#E1306C" },
+  { key: "facebook", name: "Facebook", icon: "logo-facebook", color: "#1877F2" },
+  { key: "twitter", name: "Twitter", icon: "logo-twitter", color: "#1DA1F2" },
+  { key: "youtube", name: "YouTube", icon: "logo-youtube", color: "#FF0000" },
+  { key: "tiktok", name: "TikTok", icon: "logo-tiktok", color: "#000000" },
+  { key: "linkedin", name: "LinkedIn", icon: "logo-linkedin", color: "#0A66C2" },
+  { key: "spotify", name: "Spotify", icon: "musical-notes", color: "#1DB954" },
+  { key: "soundcloud", name: "SoundCloud", icon: "cloud", color: "#FF5500" },
 ];
 
 export default function SocialLinksBar({ socialLinks, website, style }: SocialLinksBarProps) {
@@ -31,6 +31,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
       {activePlatforms.map(platform => (
         <Pressable
           key={platform.key}
+          accessibilityRole="link"
+          accessibilityLabel={platform.name}
           onPress={() => {
             const url = links[platform.key];
             if (url) Linking.openURL(url.startsWith("http") ? url : `https://${url}`);
@@ -42,6 +44,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
       ))}
       {website && (
         <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Website"
           onPress={() => Linking.openURL(website.startsWith("http") ? website : `https://${website}`)}
           style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
