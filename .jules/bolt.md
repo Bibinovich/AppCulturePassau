@@ -1,0 +1,3 @@
+## 2026-04-30 - Optimizing count operations in Drizzle ORM
+**Learning:** When fetching counts in Drizzle ORM (e.g., getting the number of active memberships, unread notifications, or confirmed tickets in `server/storage.ts`), it's highly inefficient to fetch all records and check the array `.length`. This can cause memory spikes and slow down the database unnecessarily, particularly for tables that will grow large.
+**Action:** Import `count` from `drizzle-orm` and use it directly in the query (e.g., `const [res] = await db.select({ value: count() })...`) to perform the aggregation at the database level and avoid transferring all rows to memory.
