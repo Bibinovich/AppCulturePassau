@@ -1,0 +1,4 @@
+## 2024-05-24 - Fix Hardcoded Admin Fallback Authentication Bypass
+**Vulnerability:** A fallback insecure password logic block in `/api/dashboard/login` (`server/routes.ts`) allowed authentication bypass if the username was "admin" and the password matched either a hardcoded string `"admin123"` or the value in `process.env.ADMIN_USER_PASSWORD`. Even worse, it redefined `adminPassword` which lead to a syntax error!
+**Learning:** Hardcoding credentials for fallback functionality introduces critical authentication bypass vulnerabilities. It bypasses any database checking and proper cryptographic verifications.
+**Prevention:** Avoid hardcoded fallbacks and backdoors for authentication mechanisms entirely. Ensure authentication is purely managed via the proper data source and strictly relies on standard environment variables or secure password hashes.
