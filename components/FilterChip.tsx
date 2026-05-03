@@ -38,6 +38,9 @@ export function FilterChip({ item, isActive, onPress, size = 'medium' }: FilterC
         isActive && styles.chipActiveShadow,
         Platform.OS === 'web' && { cursor: 'pointer' as any },
       ]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isActive }}
+      accessibilityLabel={`${item.label}${item.count ? `, ${item.count} items` : ''}`}
     >
       {item.icon ? (
         <Ionicons
