@@ -36,6 +36,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
             if (url) Linking.openURL(url.startsWith("http") ? url : `https://${url}`);
           }}
           style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.7 : 1 }]}
+          accessibilityRole="link"
+          accessibilityLabel={`Visit ${platform.key}`}
         >
           <Ionicons name={platform.icon} size={22} color={platform.color} />
         </Pressable>
@@ -44,6 +46,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
         <Pressable
           onPress={() => Linking.openURL(website.startsWith("http") ? website : `https://${website}`)}
           style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.7 : 1 }]}
+          accessibilityRole="link"
+          accessibilityLabel="Visit website"
         >
           <Ionicons name="globe-outline" size={22} color={Colors.secondary} />
         </Pressable>
