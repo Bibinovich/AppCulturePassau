@@ -1,0 +1,4 @@
+## 2024-05-15 - Hardcoded Admin Credentials Fallback
+**Vulnerability:** A hardcoded admin credential fallback (`admin123`) was present in the authentication logic, along with execution fall-through errors due to missing `return` statements, which could lead to authentication bypass vulnerabilities.
+**Learning:** Development-time fallbacks and fallback authentication logic without proper explicit `return` flow control can be inadvertently shipped to production, compromising the entire authentication scheme. Admin authentication should rely strictly on the primary environment variable or database mechanisms.
+**Prevention:** Remove all hardcoded credential fallbacks. Ensure Express route handlers explicitly `return` when sending responses to stop code execution and prevent subsequent logic from bypassing authentication.
