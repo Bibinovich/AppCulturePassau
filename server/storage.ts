@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc, sql, lte, gte, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, lte, gte, inArray, count } from "drizzle-orm";
 import QRCode from "qrcode";
 import bcrypt from "bcryptjs";
 import {
@@ -504,10 +504,10 @@ export class DatabaseStorage {
   }
 
   async getMemberCount(): Promise<number> {
-    const result = await db.select().from(memberships).where(
+    const [res] = await db.select({ value: count() }).from(memberships).where(
       and(eq(memberships.status, "active"), sql`${memberships.tier} = 'plus'`)
     );
-    return result.length;
+    return res.value;
   }
 
   // === Notifications ===
@@ -516,10 +516,10 @@ export class DatabaseStorage {
   }
 
   async getUnreadCount(userId: string): Promise<number> {
-    const result = await db.select().from(notifications).where(
+    const [res] = await db.select({ value: count() }).from(notifications).where(
       and(eq(notifications.userId, userId), eq(notifications.isRead, false))
     );
-    return result.length;
+    return res.value;
   }
 
   async createNotification(data: InsertNotification): Promise<Notification> {
@@ -618,10 +618,10 @@ export class DatabaseStorage {
   }
 
   async getTicketCount(userId: string): Promise<number> {
-    const result = await db.select().from(tickets).where(
+    const [res] = await db.select({ value: count() }).from(tickets).where(
       and(eq(tickets.userId, userId), eq(tickets.status, "confirmed"))
     );
-    return result.length;
+    return res.value;
   }
 
   async backfillQRCodes(): Promise<number> {
