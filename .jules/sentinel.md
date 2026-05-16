@@ -1,0 +1,4 @@
+## 2024-05-16 - Express Route Control Flow Vulnerability
+**Vulnerability:** Authentication bypass and "headers already sent" errors due to missing explicit `return` statements in Express route handlers (like `/api/dashboard/login`), causing execution to fall through to subsequent code blocks including insecure fallback mechanisms.
+**Learning:** In Express, `res.json()` or `res.status()` does not terminate the function execution. Without a `return`, the code continues executing, which can trigger unintended side effects or secondary responses, and in this case, led to fallback logic execution that circumvented the primary authentication flow.
+**Prevention:** Always use explicit `return` keywords when sending an HTTP response in Express route handlers (e.g., `return res.json(...)` or `return res.status(...).json(...)`) to ensure proper control flow and prevent unauthorized code execution fall-through.
