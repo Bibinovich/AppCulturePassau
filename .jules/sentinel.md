@@ -1,0 +1,4 @@
+## 2024-05-18 - [Fix Hardcoded Auth Bypass & Control Flow]
+**Vulnerability:** The `/api/dashboard/login` route contained hardcoded admin fallback credentials ("admin123") and missed `return` statements on Express JSON responses, leading to both a trivial auth bypass and a potential "headers already sent" crash via control flow fall-through to a second DB check block.
+**Learning:** In Express routes, failing to `return res.json(...)` allows execution to continue into insecure fallbacks or subsequent logic. Additionally, local hardcoded fallbacks override secure `process.env` checks if carelessly scoped.
+**Prevention:** Always explicitly `return` when sending a response in Express, and strictly enforce authentication purely against database records or non-nullable secure environment variables without fallback strings.
