@@ -31,6 +31,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
       {activePlatforms.map(platform => (
         <Pressable
           key={platform.key}
+          accessibilityRole="link"
+          accessibilityLabel={`Visit our ${platform.key} page`}
           onPress={() => {
             const url = links[platform.key];
             if (url) Linking.openURL(url.startsWith("http") ? url : `https://${url}`);
@@ -42,6 +44,8 @@ export default function SocialLinksBar({ socialLinks, website, style }: SocialLi
       ))}
       {website && (
         <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Visit our website"
           onPress={() => Linking.openURL(website.startsWith("http") ? website : `https://${website}`)}
           style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
