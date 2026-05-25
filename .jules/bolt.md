@@ -1,0 +1,3 @@
+## 2024-05-25 - Prevent Memory Bloat in Count Queries
+**Learning:** In Drizzle ORM, using `db.select().from(table)` and checking `.length` on the result fetches all row data into memory. This causes severe memory overhead and poor query performance as tables grow, especially for high-traffic routes relying on `getUnreadCount`, `getMemberCount`, or `getTicketCount`.
+**Action:** Always use Drizzle's `count()` aggregation function (`db.select({ value: count() })`) when only the number of records is needed, ensuring count computation happens at the database level and minimizing Node.js memory consumption.
