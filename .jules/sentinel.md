@@ -1,0 +1,4 @@
+## 2024-06-04 - Fixing Fallback Vulnerabilities Without Breaking Valid Logic
+**Vulnerability:** A hardcoded `|| "admin123"` fallback was attached to the `ADMIN_USER_PASSWORD` environment variable in the `/api/dashboard/login` route.
+**Learning:** When resolving hardcoded credentials or fallback vulnerabilities, the insecure fallback string must be targeted precisely. It's critical not to delete the entire conditional block that handles the legitimate, environment-variable-based authentication mechanism (e.g., `if (username === "admin" && password === adminPassword)`), as it will break the core login flow and cause a `ReferenceError` if variables are removed but referenced later.
+**Prevention:** Always trace the data flow of authentication variables before removing them, and only remove the insecure fallback mechanism itself, ensuring the secure flow remains intact and functional.
