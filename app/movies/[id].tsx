@@ -35,9 +35,9 @@ export default function MovieDetailScreen() {
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}><Ionicons name="arrow-back" size={24} color={Colors.text} /></Pressable>
+        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={Colors.text} /></Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>{movie.title}</Text>
-        <Pressable hitSlop={8} onPress={handleShare}><Ionicons name="share-outline" size={22} color={Colors.text} /></Pressable>
+        <Pressable hitSlop={8} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share movie"><Ionicons name="share-outline" size={22} color={Colors.text} /></Pressable>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
