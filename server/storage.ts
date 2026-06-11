@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc, sql, lte, gte, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, lte, gte, inArray, count } from "drizzle-orm";
 import QRCode from "qrcode";
 import bcrypt from "bcryptjs";
 import {
@@ -504,10 +504,11 @@ export class DatabaseStorage {
   }
 
   async getMemberCount(): Promise<number> {
-    const result = await db.select().from(memberships).where(
+    // ⚡ Bolt: Use SQL count() aggregation instead of fetching all records into memory to calculate length
+    const [result] = await db.select({ value: count() }).from(memberships).where(
       and(eq(memberships.status, "active"), sql`${memberships.tier} = 'plus'`)
     );
-    return result.length;
+    return result.value;
   }
 
   // === Notifications ===
@@ -516,10 +517,11 @@ export class DatabaseStorage {
   }
 
   async getUnreadCount(userId: string): Promise<number> {
-    const result = await db.select().from(notifications).where(
+    // ⚡ Bolt: Optimize by letting the database count records directly instead of instantiating large arrays
+    const [result] = await db.select({ value: count() }).from(notifications).where(
       and(eq(notifications.userId, userId), eq(notifications.isRead, false))
     );
-    return result.length;
+    return result.value;
   }
 
   async createNotification(data: InsertNotification): Promise<Notification> {
@@ -618,10 +620,11 @@ export class DatabaseStorage {
   }
 
   async getTicketCount(userId: string): Promise<number> {
-    const result = await db.select().from(tickets).where(
+    // ⚡ Bolt: Execute aggregate count() query in database to eliminate O(N) memory allocation and network overhead
+    const [result] = await db.select({ value: count() }).from(tickets).where(
       and(eq(tickets.userId, userId), eq(tickets.status, "confirmed"))
     );
-    return result.length;
+    return result.value;
   }
 
   async backfillQRCodes(): Promise<number> {
