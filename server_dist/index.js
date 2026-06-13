@@ -478,8 +478,9 @@ var pool = new pg.Pool({
 var db = drizzle(pool, { schema: schema_exports });
 
 // server/storage.ts
-import { eq, and, desc, sql as sql2, lte, gte, inArray } from "drizzle-orm";
+import { eq, and, desc, sql as sql2, lte, gte, inArray, count } from "drizzle-orm";
 import QRCode from "qrcode";
+import bcrypt from "bcryptjs";
 var DatabaseStorage = class {
   async getUser(id) {
     const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -490,12 +491,17 @@ var DatabaseStorage = class {
     return user;
   }
   async createUser(data) {
-    const [user] = await db.insert(users).values(data).returning();
+    const hashedPassword = await bcrypt.hash(data.password, 10);
+    const [user] = await db.insert(users).values({ ...data, password: hashedPassword }).returning();
     await db.insert(wallets).values({ userId: user.id });
     return user;
   }
   async updateUser(id, data) {
-    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    const updateData = { ...data };
+    if (updateData.password) {
+      updateData.password = await bcrypt.hash(updateData.password, 10);
+    }
+    const [user] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
     return user;
   }
   async getAllUsers() {
@@ -697,11 +703,7 @@ var DatabaseStorage = class {
     const followerRecords = await db.select().from(follows).where(eq(follows.targetId, profileId));
     if (followerRecords.length === 0) return [];
     const userIds = followerRecords.map((f) => f.followerId);
-    const members = [];
-    for (const uid of userIds) {
-      const user = await this.getUser(uid);
-      if (user) members.push(user);
-    }
+    const members = await db.select().from(users).where(inArray(users.id, userIds));
     return members;
   }
   // === Sponsors ===
@@ -727,12 +729,19 @@ var DatabaseStorage = class {
   // Event Sponsors
   async getEventSponsors(eventId) {
     const es = await db.select().from(eventSponsors).where(eq(eventSponsors.eventId, eventId)).orderBy(desc(eventSponsors.logoPriority));
-    const results = [];
-    for (const e of es) {
-      const sponsor = await this.getSponsor(e.sponsorId);
-      results.push({ ...e, sponsor });
+    if (es.length === 0) {
+      return [];
     }
-    return results;
+    const sponsorIds = es.map((e) => e.sponsorId);
+    const fetchedSponsors = await db.select().from(sponsors).where(inArray(sponsors.id, sponsorIds));
+    const sponsorMap = /* @__PURE__ */ new Map();
+    for (const sponsor of fetchedSponsors) {
+      sponsorMap.set(sponsor.id, sponsor);
+    }
+    return es.map((e) => ({
+      ...e,
+      sponsor: sponsorMap.get(e.sponsorId)
+    }));
   }
   async addEventSponsor(eventId, sponsorId, tier) {
     const [es] = await db.insert(eventSponsors).values({ eventId, sponsorId, tier }).returning();
@@ -747,10 +756,6 @@ var DatabaseStorage = class {
     const now = /* @__PURE__ */ new Date();
     let query = db.select().from(sponsorPlacements);
     const placements = placementType ? await query.where(and(eq(sponsorPlacements.placementType, placementType), lte(sponsorPlacements.startDate, now), gte(sponsorPlacements.endDate, now))).orderBy(desc(sponsorPlacements.weight)) : await query.orderBy(desc(sponsorPlacements.weight));
-    const results = [];
-    for (const p2 of placements) {
-      const sponsor = await this.getSponsor(p2.sponsorId);
-      results.push({ ...p2, sponsor });
     if (placements.length === 0) return [];
     const sponsorIds = [...new Set(placements.map((p2) => p2.sponsorId))];
     const fetchedSponsors = await db.select().from(sponsors).where(inArray(sponsors.id, sponsorIds));
@@ -817,12 +822,6 @@ var DatabaseStorage = class {
       ...r,
       perk: perksMap.get(r.perkId)
     }));
-    const results = [];
-    for (const r of redemptions) {
-      const perk = await this.getPerk(r.perkId);
-      results.push({ ...r, perk });
-    }
-    return results;
   }
   // === Memberships ===
   async getMembership(userId) {
@@ -884,20 +883,20 @@ var DatabaseStorage = class {
     return m;
   }
   async getMemberCount() {
-    const result = await db.select().from(memberships).where(
+    const [result] = await db.select({ value: count() }).from(memberships).where(
       and(eq(memberships.status, "active"), sql2`${memberships.tier} = 'plus'`)
     );
-    return result.length;
+    return result.value;
   }
   // === Notifications ===
   async getNotifications(userId) {
     return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
   }
   async getUnreadCount(userId) {
-    const result = await db.select().from(notifications).where(
+    const [result] = await db.select({ value: count() }).from(notifications).where(
       and(eq(notifications.userId, userId), eq(notifications.isRead, false))
     );
-    return result.length;
+    return result.value;
   }
   async createNotification(data) {
     const [n] = await db.insert(notifications).values(data).returning();
@@ -976,16 +975,16 @@ var DatabaseStorage = class {
     return db.select().from(tickets).where(eq(tickets.eventId, eventId)).orderBy(desc(tickets.createdAt));
   }
   async getTicketCount(userId) {
-    const result = await db.select().from(tickets).where(
+    const [result] = await db.select({ value: count() }).from(tickets).where(
       and(eq(tickets.userId, userId), eq(tickets.status, "confirmed"))
     );
-    return result.length;
+    return result.value;
   }
   async backfillQRCodes() {
     const ticketsWithoutQR = await db.select().from(tickets).where(
       sql2`${tickets.qrCode} IS NULL AND ${tickets.ticketCode} IS NOT NULL`
     );
-    let count = 0;
+    let count2 = 0;
     for (const ticket of ticketsWithoutQR) {
       try {
         const qrDataUrl = await QRCode.toDataURL(ticket.ticketCode, {
@@ -1004,11 +1003,11 @@ var DatabaseStorage = class {
           stripeFee: totalPrice > 0 ? stripeFee : 0,
           organizerAmount: totalPrice > 0 ? organizerAmount : 0
         }).where(eq(tickets.id, ticket.id));
-        count++;
+        count2++;
       } catch {
       }
     }
-    return count;
+    return count2;
   }
 };
 var storage = new DatabaseStorage();
@@ -1175,6 +1174,8 @@ var AppError = class extends Error {
     this.statusCode = statusCode;
     this.name = "AppError";
   }
+  code;
+  statusCode;
 };
 function wrapHandler(handler) {
   return async (req, res) => {
@@ -1210,24 +1211,51 @@ function rateLimit(key, maxRequests = 10, windowMs = 6e4) {
   return true;
 }
 
+// server/services/dashboard.ts
+function calculateEventBreakdown(tickets2) {
+  const eventMap = /* @__PURE__ */ new Map();
+  for (const t of tickets2) {
+    const existing = eventMap.get(t.eventId) || {
+      eventId: t.eventId,
+      eventTitle: t.eventTitle,
+      tickets: 0,
+      revenue: 0,
+      scanned: 0,
+      organizerAmount: 0
+    };
+    existing.tickets += t.quantity || 1;
+    existing.revenue += t.totalPrice || 0;
+    existing.organizerAmount += t.organizerAmount || 0;
+    if (t.status === "used") {
+      existing.scanned += t.quantity || 1;
+    }
+    eventMap.set(t.eventId, existing);
+  }
+  return Array.from(eventMap.values()).sort((a, b) => b.revenue - a.revenue);
+}
+
 // server/routes.ts
+import bcrypt2 from "bcryptjs";
 function p(val) {
   return Array.isArray(val) ? val[0] : val;
 }
 async function registerRoutes(app2) {
   app2.get("/api/users", async (_req, res) => {
     const users2 = await storage.getAllUsers();
-    res.json(users2);
+    const sanitizedUsers = users2.map(({ password, ...rest }) => rest);
+    res.json(sanitizedUsers);
   });
   app2.get("/api/users/:id", async (req, res) => {
     const user = await storage.getUser(p(req.params.id));
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json(user);
+    const { password, ...sanitizedUser } = user;
+    res.json(sanitizedUser);
   });
   app2.post("/api/users", async (req, res) => {
     try {
       const user = await storage.createUser(req.body);
-      res.status(201).json(user);
+      const { password, ...sanitizedUser } = user;
+      res.status(201).json(sanitizedUser);
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -1235,7 +1263,8 @@ async function registerRoutes(app2) {
   app2.put("/api/users/:id", async (req, res) => {
     const user = await storage.updateUser(p(req.params.id), req.body);
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json(user);
+    const { password, ...sanitizedUser } = user;
+    res.json(sanitizedUser);
   });
   app2.get("/api/profiles", async (req, res) => {
     const entityType = req.query.type;
@@ -1456,8 +1485,8 @@ async function registerRoutes(app2) {
     res.json(redemptions);
   });
   app2.get("/api/membership/member-count", async (_req, res) => {
-    const count = await storage.getMemberCount();
-    res.json({ count });
+    const count2 = await storage.getMemberCount();
+    res.json({ count: count2 });
   });
   app2.get("/api/membership/:userId", async (req, res) => {
     const membership = await storage.getMembership(p(req.params.userId));
@@ -1589,8 +1618,8 @@ async function registerRoutes(app2) {
     res.json(notifs);
   });
   app2.get("/api/notifications/:userId/unread-count", async (req, res) => {
-    const count = await storage.getUnreadCount(p(req.params.userId));
-    res.json({ count });
+    const count2 = await storage.getUnreadCount(p(req.params.userId));
+    res.json({ count: count2 });
   });
   app2.post("/api/notifications", async (req, res) => {
     try {
@@ -1619,8 +1648,8 @@ async function registerRoutes(app2) {
     res.json(tickets2);
   });
   app2.get("/api/tickets/:userId/count", async (req, res) => {
-    const count = await storage.getTicketCount(p(req.params.userId));
-    res.json({ count });
+    const count2 = await storage.getTicketCount(p(req.params.userId));
+    res.json({ count: count2 });
   });
   app2.get("/api/ticket/:id", async (req, res) => {
     const ticket = await storage.getTicket(p(req.params.id));
@@ -1675,8 +1704,8 @@ async function registerRoutes(app2) {
     res.json(eventTickets);
   });
   app2.post("/api/tickets/backfill-qr", async (_req, res) => {
-    const count = await storage.backfillQRCodes();
-    res.json({ message: `Backfilled ${count} tickets with QR codes` });
+    const count2 = await storage.backfillQRCodes();
+    res.json({ message: `Backfilled ${count2} tickets with QR codes` });
   });
   app2.get("/api/stripe/publishable-key", async (_req, res) => {
     try {
@@ -1936,21 +1965,13 @@ async function registerRoutes(app2) {
       const allTickets = await storage.getAllTickets();
       const allUsers = await storage.getAllUsers();
       const allPerks = await storage.getAllPerks();
-      const totalRevenue = allTickets.reduce((sum, t) => sum + (t.totalPrice || 0), 0);
-      const platformRevenue = allTickets.reduce((sum, t) => sum + (t.platformFee || 0), 0);
-      const organizerRevenue = allTickets.reduce((sum, t) => sum + (t.organizerAmount || 0), 0);
-      const scannedTickets = allTickets.filter((t) => t.status === "used").length;
-      const confirmedTickets = allTickets.filter((t) => t.status === "confirmed").length;
-      const cancelledTickets = allTickets.filter((t) => t.status === "cancelled").length;
-      const eventMap = /* @__PURE__ */ new Map();
-      for (const t of allTickets) {
-        const existing = eventMap.get(t.eventId) || { eventId: t.eventId, eventTitle: t.eventTitle, tickets: 0, revenue: 0, scanned: 0, organizerAmount: 0 };
-        existing.tickets += t.quantity || 1;
-        existing.revenue += t.totalPrice || 0;
-        existing.organizerAmount += t.organizerAmount || 0;
-        if (t.status === "used") existing.scanned += t.quantity || 1;
-        eventMap.set(t.eventId, existing);
-      }
+      let totalRevenue = 0;
+      let platformRevenue = 0;
+      let organizerRevenue = 0;
+      let scannedTickets = 0;
+      let confirmedTickets = 0;
+      let cancelledTickets = 0;
+      const eventBreakdown = calculateEventBreakdown(allTickets);
       res.json({
         totalTickets: allTickets.length,
         confirmedTickets,
@@ -1961,7 +1982,7 @@ async function registerRoutes(app2) {
         organizerRevenue: Math.round(organizerRevenue * 100) / 100,
         totalUsers: allUsers.length,
         totalPerks: allPerks.length,
-        eventBreakdown: Array.from(eventMap.values()).sort((a, b) => b.revenue - a.revenue)
+        eventBreakdown
       });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -2030,12 +2051,37 @@ async function registerRoutes(app2) {
   });
   app2.post("/api/dashboard/login", async (req, res) => {
     const { username, password } = req.body;
-    const adminPassword = process.env.ADMIN_USER_PASSWORD || "admin123";
+    const adminPassword = process.env.ADMIN_USER_PASSWORD;
+    if (!adminPassword) {
+      console.error("CRITICAL: ADMIN_USER_PASSWORD environment variable is not set.");
+      return res.status(500).json({ success: false, error: "Server configuration error" });
+    }
     if (username === "admin" && password === adminPassword) {
-      res.json({ success: true });
+      return res.json({ success: true });
+    }
+    const user = await storage.getUserByUsername(username);
+    if (!user) {
+      return res.status(401).json({ success: false, error: "Invalid credentials" });
+    }
+    const isValid = await bcrypt2.compare(password, user.password);
+    if (isValid) {
+      res.json({ success: true, userId: user.id });
     } else {
       res.status(401).json({ success: false, error: "Invalid credentials" });
     }
+    try {
+      const dbUser = await storage.getUserByUsername(username);
+      if (dbUser && dbUser.password) {
+        const bcrypt3 = await import("bcryptjs");
+        const isValid2 = await bcrypt3.compare(password, dbUser.password);
+        if (isValid2) {
+          return res.json({ success: true });
+        }
+      }
+    } catch (e) {
+      console.error("Login fallback error:", e);
+    }
+    res.status(401).json({ success: false, error: "Invalid credentials" });
   });
   app2.get("/api/cpid/registry", async (_req, res) => {
     const entries = await getAllRegistryEntries();
@@ -2116,7 +2162,10 @@ async function registerRoutes(app2) {
       for (const pk of seedPerks) {
         await storage.createPerk(pk);
       }
-      const demoPassword = process.env.DEMO_USER_PASSWORD || "demo123";
+      const demoPassword = process.env.DEMO_USER_PASSWORD;
+      if (!demoPassword) {
+        throw new Error("DEMO_USER_PASSWORD environment variable is required for seeding the demo account");
+      }
       const demoUser = await storage.createUser({ username: "demo", password: demoPassword });
       await storage.updateUser(demoUser.id, {
         displayName: "Alex Chen",
@@ -2233,7 +2282,7 @@ function setupCors(app2) {
       });
     }
     const origin = req.header("origin");
-    const isLocalhost = origin?.startsWith("http://localhost:") || origin?.startsWith("http://127.0.0.1:");
+    const isLocalhost = origin ? /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) : false;
     if (origin && (origins.has(origin) || isLocalhost)) {
       res.header("Access-Control-Allow-Origin", origin);
       res.header(
