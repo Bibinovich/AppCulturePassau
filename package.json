@@ -83,8 +83,6 @@
     "drizzle-kit": "^0.31.4",
     "eslint": "^9.39.3",
     "eslint-config-expo": "~10.0.0",
-    "eslint": "^9.31.0",
-    "eslint-config-expo": "~55.0.0",
     "patch-package": "^8.0.0",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
