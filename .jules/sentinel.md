@@ -1,0 +1,4 @@
+## 2025-06-14 - Fix Hardcoded Admin Password Fallback
+**Vulnerability:** A hardcoded "admin123" fallback password existed in `/api/dashboard/login` and duplicate variable declaration existed in `server/routes.ts`.
+**Learning:** Hardcoded fallbacks in authentication mechanisms, even those intended as defaults, can bypass intended environment-variable-based security constraints. Ensure fallback conditions either reject the auth request or rely completely on external configuration. Duplicate variable declarations can lead to syntactical and runtime execution errors. Ensure variables are scoped and reused appropriately.
+**Prevention:** Avoid any hardcoded string comparisons for secret data and enforce strict environment variable checking. Ensure codebase avoids duplicate variable declarations within the same scope.
