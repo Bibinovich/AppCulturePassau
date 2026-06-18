@@ -22,8 +22,13 @@ export function FilterChip({ item, isActive, onPress, size = 'medium' }: FilterC
   const accentColor = item.color || Colors.primary;
   const isSmall = size === 'small';
 
+  const accessibilityLabel = item.count ? `${item.label}, ${item.count} items` : item.label;
+
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: isActive }}
+      accessibilityLabel={accessibilityLabel}
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
