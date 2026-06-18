@@ -1,0 +1,4 @@
+## 2025-02-14 - Removed hardcoded admin fallback password
+**Vulnerability:** A hardcoded fallback password `"admin123"` was previously used in the dashboard login route (`/api/dashboard/login`) if the environment variable `ADMIN_USER_PASSWORD` was not set, introducing a critical security risk.
+**Learning:** Hardcoding credentials as a fallback mechanism for environment variables undermines the security provided by environment variables and can lead to unauthorized access in environments where the variable is intentionally or accidentally omitted. The logic was also syntactically invalid because it re-declared `adminPassword` within the same scope.
+**Prevention:** Always rely strictly on secure configuration (e.g., environment variables) for sensitive credentials. If a required configuration is missing, the application should fail securely (e.g., return a 500 Server Error) rather than falling back to an insecure default.
