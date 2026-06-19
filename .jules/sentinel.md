@@ -1,0 +1,4 @@
+## 2026-06-19 - Fix Express Control Flow and Hardcoded Credentials
+**Vulnerability:** The login endpoint contained a hardcoded fallback password ('admin123') and lacked explicit return statements after sending responses, which allowed execution to fall through to subsequent code blocks, potentially causing 'headers already sent' errors or authentication bypasses.
+**Learning:** In Express route handlers, omitting 'return' when calling res.json() or res.status() doesn't stop execution. This can lead to unpredictable behavior, especially when multiple authentication fallbacks are chained sequentially.
+**Prevention:** Always use explicit 'return' statements when sending responses in Express to ensure proper control flow. Avoid hardcoded credential fallbacks, relying strictly on secure environment variables.
