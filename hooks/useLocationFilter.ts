@@ -11,12 +11,21 @@ export function useLocationFilter() {
   const { country, city } = state;
 
   const filterByLocation = useMemo(() => {
+    // ⚡ Bolt: Cache filtered results using WeakMap to turn repeated O(N) filtering into O(1) lookups
+    const cache = new WeakMap<any[], any[]>();
     return <T extends Locatable>(items: T[]): T[] => {
       if (!country) return items;
+      if (cache.has(items)) return cache.get(items) as T[];
+
       const countryFiltered = items.filter(item => item.country === country);
-      if (!city) return countryFiltered;
-      const cityFiltered = countryFiltered.filter(item => item.city === city);
-      return cityFiltered.length > 0 ? cityFiltered : countryFiltered;
+      let result = countryFiltered;
+      if (city) {
+        const cityFiltered = countryFiltered.filter(item => item.city === city);
+        if (cityFiltered.length > 0) result = cityFiltered;
+      }
+
+      cache.set(items, result);
+      return result;
     };
   }, [country, city]);
 
