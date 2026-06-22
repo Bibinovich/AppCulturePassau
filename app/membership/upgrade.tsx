@@ -15,8 +15,7 @@ import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import { useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { queryClient } from '@/lib/query-client';
-import { apiRequest, getApiUrl } from '@/lib/query-client';
+import { queryClient , apiRequest, getApiUrl } from '@/lib/query-client';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import Colors from '@/constants/colors';
 
