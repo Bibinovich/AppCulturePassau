@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, desc, sql, lte, gte, inArray } from "drizzle-orm";
+import { eq, and, desc, sql, lte, gte, inArray, count } from "drizzle-orm";
 import QRCode from "qrcode";
 import bcrypt from "bcryptjs";
 import {
@@ -504,10 +504,12 @@ export class DatabaseStorage {
   }
 
   async getMemberCount(): Promise<number> {
-    const result = await db.select().from(memberships).where(
+    // ⚡ Bolt Performance Optimization:
+    // Replaced full record fetch with aggregate count() to minimize DB I/O and memory usage
+    const [result] = await db.select({ value: count() }).from(memberships).where(
       and(eq(memberships.status, "active"), sql`${memberships.tier} = 'plus'`)
     );
-    return result.length;
+    return result.value;
   }
 
   // === Notifications ===
@@ -516,10 +518,12 @@ export class DatabaseStorage {
   }
 
   async getUnreadCount(userId: string): Promise<number> {
-    const result = await db.select().from(notifications).where(
+    // ⚡ Bolt Performance Optimization:
+    // Replaced full record fetch with aggregate count() to minimize DB I/O and memory usage
+    const [result] = await db.select({ value: count() }).from(notifications).where(
       and(eq(notifications.userId, userId), eq(notifications.isRead, false))
     );
-    return result.length;
+    return result.value;
   }
 
   async createNotification(data: InsertNotification): Promise<Notification> {
@@ -618,17 +622,19 @@ export class DatabaseStorage {
   }
 
   async getTicketCount(userId: string): Promise<number> {
-    const result = await db.select().from(tickets).where(
+    // ⚡ Bolt Performance Optimization:
+    // Replaced full record fetch with aggregate count() to minimize DB I/O and memory usage
+    const [result] = await db.select({ value: count() }).from(tickets).where(
       and(eq(tickets.userId, userId), eq(tickets.status, "confirmed"))
     );
-    return result.length;
+    return result.value;
   }
 
   async backfillQRCodes(): Promise<number> {
     const ticketsWithoutQR = await db.select().from(tickets).where(
       sql`${tickets.qrCode} IS NULL AND ${tickets.ticketCode} IS NOT NULL`
     );
-    let count = 0;
+    let updateCount = 0;
     for (const ticket of ticketsWithoutQR) {
       try {
         const qrDataUrl = await QRCode.toDataURL(ticket.ticketCode!, {
@@ -646,10 +652,10 @@ export class DatabaseStorage {
           stripeFee: totalPrice > 0 ? stripeFee : 0,
           organizerAmount: totalPrice > 0 ? organizerAmount : 0,
         }).where(eq(tickets.id, ticket.id));
-        count++;
+        updateCount++;
       } catch {}
     }
-    return count;
+    return updateCount;
   }
 }
 
