@@ -1,0 +1,3 @@
+## 2024-06-28 - Optimize Database Count Operations
+**Learning:** The codebase has a performance anti-pattern where full database datasets are queried into memory just to check their size (e.g., `result.length` in `getMemberCount`, `getUnreadCount`, `getTicketCount`). This causes unnecessary memory bloat, high DB I/O, and slow execution as data scales.
+**Action:** Always use Drizzle's native `count()` aggregation function (e.g., `await db.select({ value: count() })...`) to compute counts purely on the DB side. When importing `count` from `drizzle-orm`, always verify it doesn't shadow local loop counter variables named `count`.
