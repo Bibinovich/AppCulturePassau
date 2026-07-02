@@ -1,0 +1,3 @@
+## 2024-05-18 - Use Drizzle count() aggregation instead of fetching records
+**Learning:** Fetching full records and using `.length` for metrics like unread notification counts or active memberships is an O(N) memory anti-pattern that bloats backend memory as user data scales, especially because it causes Drizzle to fetch all the rows into application memory.
+**Action:** When only needing a count of records, import and use the `count()` aggregation function from `drizzle-orm` directly in the query (e.g., `db.select({ value: count() })...`) to push the aggregation to the database and retrieve a single integer. Always ensure to rename local iteration variables (e.g., changing `let count = 0` to `let updateCount = 0`) to avoid shadowing the imported function.
