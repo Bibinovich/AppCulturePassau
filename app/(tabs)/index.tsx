@@ -216,6 +216,8 @@ export default function HomeScreen() {
           <Pressable
             style={styles.iconButton}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
             onPress={() => router.push('/search')}
           >
             <Ionicons name="search" size={22} color={Colors.text} />
@@ -223,6 +225,8 @@ export default function HomeScreen() {
           <Pressable
             style={styles.iconButton}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Saved items"
             onPress={() => router.push('/saved')}
           >
             <Ionicons name="bookmark" size={22} color={Colors.text} />
@@ -230,6 +234,8 @@ export default function HomeScreen() {
           <Pressable
             style={styles.iconButton}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
             onPress={() => router.push('/notifications')}
           >
             <Ionicons name="notifications" size={22} color={Colors.text} />
