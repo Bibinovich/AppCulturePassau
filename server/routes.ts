@@ -649,10 +649,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       throw new AppError(ErrorCodes.INVALID_AMOUNT, 400, 'A valid ticket price is required.');
     }
 
-    const existingTickets = await storage.getTickets(ticketData.userId);
-    const pendingForEvent = existingTickets.find(
-      (t: any) => t.eventId === ticketData.eventId && t.status === 'pending' && t.paymentStatus === 'pending'
-    );
+    // ⚡ Bolt Performance Optimization:
+    // Use targeted database query with .limit(1) instead of fetching all records and filtering in application memory.
+    // This minimizes database I/O and memory overhead as user data scales.
+    const pendingForEvent = await storage.getPendingTicketForEvent(ticketData.userId, ticketData.eventId);
     if (pendingForEvent) {
       throw new AppError(ErrorCodes.DUPLICATE_PURCHASE, 409, 'You already have a pending purchase for this event. Please complete or cancel it first.');
     }

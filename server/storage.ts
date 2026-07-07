@@ -543,6 +543,18 @@ export class DatabaseStorage {
   }
 
   // === Tickets ===
+  async getPendingTicketForEvent(userId: string, eventId: string): Promise<Ticket | undefined> {
+    const [t] = await db.select().from(tickets).where(
+      and(
+        eq(tickets.userId, userId),
+        eq(tickets.eventId, eventId),
+        eq(tickets.status, 'pending'),
+        eq(tickets.paymentStatus, 'pending')
+      )
+    ).limit(1);
+    return t;
+  }
+
   async getTickets(userId: string): Promise<Ticket[]> {
     return db.select().from(tickets).where(eq(tickets.userId, userId)).orderBy(desc(tickets.createdAt));
   }
